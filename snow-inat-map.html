@@ -52,6 +52,10 @@
   button.icon { width: 38px; padding: 0; flex: none; }
   .check { display: flex; gap: 8px; align-items: center; font-size: 13px; margin: 6px 0; cursor: pointer; }
   .check input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 3px; background: var(--soft); border: 1px solid var(--line); border-radius: 11px; }
+  .seg button { border: 0; background: transparent; min-height: 36px; padding: 4px 6px; font-size: 13px; border-radius: 8px; color: var(--muted); flex-direction: column; gap: 2px; line-height: 1.15; }
+  .seg button[aria-pressed=true] { background: var(--solid); color: var(--fg); font-weight: 600; box-shadow: 0 1px 3px rgba(16,32,48,.18); }
+  .seg svg { flex: none; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 10px; }
   .chip { font-size: 12px; min-height: 28px; padding: 3px 10px; border-radius: 999px; }
   .rangeRow { display: flex; gap: 10px; align-items: center; }
@@ -187,6 +191,21 @@
 
   <div class="scroll">
     <section>
+      <h2>Show</h2>
+      <div class="seg" id="mode" role="group" aria-label="What to show on the map">
+        <button type="button" data-m="both" aria-pressed="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/><circle cx="18" cy="18" r="3.2" fill="var(--obs)" stroke="var(--solid)"/></svg>
+          Snow + sightings</button>
+        <button type="button" data-m="snow" aria-pressed="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/></svg>
+          Snow only</button>
+        <button type="button" data-m="obs" aria-pressed="false">
+          <svg width="18" height="18" viewBox="0 0 24 24"><circle cx="8" cy="9" r="3.3" fill="var(--obs)"/><circle cx="16" cy="7" r="2.6" fill="var(--obs)"/><circle cx="14" cy="16" r="3.6" fill="var(--obs)"/></svg>
+          Sightings only</button>
+      </div>
+    </section>
+
+    <section>
       <h2>Species</h2>
       <div class="search">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
@@ -226,7 +245,7 @@
       <button id="refresh" class="chip" type="button" hidden style="margin-top:6px">Refresh from iNaturalist</button>
     </section>
 
-    <section>
+    <section id="snowSection">
       <h2>Snow layer <a id="nohrscLink" href="#" target="_blank" rel="noopener">Legend &amp; source ↗</a></h2>
       <label class="field"><span>Raster</span>
         <select id="layer">
@@ -241,14 +260,13 @@
           <option value="ruc_nonsnow_precip_24hr">Non-snow precipitation (24 h)</option>
           <option value="nsm_surface_sub_24hr">Surface sublimation (24 h)</option>
           <option value="nsm_blowing_snow_sub_24hr">Blowing-snow sublimation (24 h)</option>
-          <option value="none">None (hide raster)</option>
         </select></label>
       <div class="field"><span>Opacity</span>
         <div class="rangeRow"><input id="snowOp" type="range" min="0" max="100" value="80" aria-label="Snow layer opacity"><output id="snowOpOut">80%</output></div></div>
       <p class="muted" style="margin:0">Modeled by NOAA NOHRSC for the lower 48 at 05 UTC each day, ~1 km grid. Transparent where the value is zero.</p>
     </section>
 
-    <section>
+    <section id="obsSection">
       <h2>Observations</h2>
       <div class="field"><span>Dot colour</span>
         <div class="swatches" id="swatches">
@@ -370,7 +388,7 @@
   try { prefs = JSON.parse(localStorage.getItem(PREF_KEY) || '{}') || {}; } catch (e) { prefs = {}; }
   function savePrefs() {
     prefs = { color: color, win: $('win').value, size: $('dotSize').value, op: $('snowOp').value, base: $('basemap').value,
-      fade: $('fade').checked, obsc: $('showObscured').checked, speed: $('speed').value, layer: $('layer').value, inView: $('inView').checked };
+      fade: $('fade').checked, obsc: $('showObscured').checked, speed: $('speed').value, layer: $('layer').value, inView: $('inView').checked, mode: mode };
     try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) { /* storage unavailable */ }
   }
   if (prefs.win != null) $('win').value = prefs.win;
@@ -381,7 +399,10 @@
   if (prefs.obsc != null) $('showObscured').checked = prefs.obsc;
   if (prefs.speed) $('speed').value = prefs.speed;
   if (prefs.inView != null) $('inView').checked = prefs.inView;
-  if (prefs.layer) $('layer').value = prefs.layer;
+  if (prefs.layer && prefs.layer !== 'none') $('layer').value = prefs.layer;
+  // what to show: 'both', 'snow' (raster only) or 'obs' (sightings only)
+  var MODES = ['both', 'snow', 'obs'];
+  var mode = MODES.indexOf(prefs.mode) >= 0 ? prefs.mode : (prefs.layer === 'none' ? 'obs' : 'both');
   var color = /^#[0-9a-f]{6}$/i.test(prefs.color || '') ? prefs.color : '#e8590c';
 
   // ---------- shareable state in the URL hash ----------
@@ -393,6 +414,8 @@
   if (/^\d{4}-\d\d-\d\d$/.test(hash.get('d2') || '')) $('d2').value = hash.get('d2');
   if (hash.get('layer') && document.querySelector('#layer option[value="' + CSS.escape(hash.get('layer')) + '"]')) $('layer').value = hash.get('layer');
   if (['any', 'verifiable', 'research'].indexOf(hash.get('q')) >= 0) $('quality').value = hash.get('q');
+  if (MODES.indexOf(hash.get('show')) >= 0) mode = hash.get('show');
+  if (hash.get('layer') === 'none') mode = 'obs';
 
   function writeHash() {
     var p = new URLSearchParams();
@@ -402,6 +425,7 @@
     p.set('d1', $('d1').value); p.set('d2', $('d2').value);
     p.set('date', dayStr(cur)); p.set('layer', $('layer').value);
     if ($('quality').value !== 'any') p.set('q', $('quality').value);
+    if (mode !== 'both') p.set('show', mode);
     var c = map.getCenter(); p.set('map', map.getZoom() + '/' + c.lat.toFixed(3) + '/' + c.lng.toFixed(3));
     history.replaceState(null, '', '#' + p.toString());
   }
@@ -469,7 +493,7 @@
   }
   function clearTiles() { Object.keys(tiles).forEach(function (k) { map.removeLayer(tiles[k].overlay); }); tiles = {}; }
   function syncTiles() {
-    if (product() === 'none') { clearTiles(); return; }
+    if (mode === 'obs') { clearTiles(); return; }
     var b = map.getBounds().pad(0.15), want = {}, r, c;
     var r1 = Math.max(1, Math.floor((T0_N - b.getNorth()) / TSIZE) + 1), r2 = Math.min(NROWS, Math.floor((T0_N - b.getSouth()) / TSIZE) + 1);
     var c1 = Math.max(1, Math.floor((b.getWest() - T0_W) / TSIZE) + 1), c2 = Math.min(NCOLS, Math.floor((b.getEast() - T0_W) / TSIZE) + 1);
@@ -497,7 +521,7 @@
     if (n && tileFails >= n && !timer) setStatus('No ' + $('layer').selectedOptions[0].text.toLowerCase() + ' tiles for ' + dayStr(cur) + ' in this area (outside the lower 48, date not published yet, or blocked).', 'err');
   }
   function preload(n) {
-    if (n > end || product() === 'none') return;
+    if (n > end || mode === 'obs') return;
     Object.keys(tiles).forEach(function (k) {
       var t = tiles[k], u = tileUrl(n, t.r, t.c);
       if (preloaded[u]) return; preloaded[u] = 1; (new Image()).src = u;
@@ -581,6 +605,7 @@
   function choose(i) {
     var t = results[i]; if (!t) return;
     setTaxon(t); input.value = ''; results = []; showList(false); input.blur();
+    if (mode === 'snow') setMode('both');
     loadObs();
   }
   input.addEventListener('input', function () {
@@ -696,7 +721,7 @@
   // the query area is padded 10% beyond the view so small pans or a restored view stay inside it
   function boxOf(b, padFrac) { if (padFrac) b = b.pad(padFrac); return { s: +b.getSouth().toFixed(4), w: +b.getWest().toFixed(4), n: +b.getNorth().toFixed(4), e: +b.getEast().toFixed(4) }; }
   function checkArea() {
-    var need = $('inView').checked && !loading && loadedBox && !covers(loadedBox, boxOf(map.getBounds()));
+    var need = mode !== 'snow' && $('inView').checked && !loading && loadedBox && !covers(loadedBox, boxOf(map.getBounds()));
     $('searchArea').hidden = !need;
   }
   $('searchArea').addEventListener('click', function () { loadObs(); });
@@ -707,7 +732,7 @@
     var d1 = $('d1').value, d2 = $('d2').value;
     if (!d1 || !d2 || dayNum(d2) < dayNum(d1)) { setStatus('Pick a valid date range.', 'err'); return; }
     if (!taxon.id && !taxon.name) { setStatus('Search for a species first.', 'err'); return; }
-    var seq = ++loadSeq; setPlaying(false); preloaded = {};
+    var seq = ++loadSeq; setPlaying(false); preloaded = {}; obsLoaded = true;
     resetObs(); setLoading(true); updateLinks(); writeHash();
     $('refresh').hidden = true; $('searchArea').hidden = true;
     var w = +$('win').value, lastId = 0, got = 0, total = null, stopped = false;
@@ -789,6 +814,7 @@
   }
   $('refresh').addEventListener('click', function () { loadObs({ force: true }); });
   $('load').addEventListener('click', function () {
+    if (mode === 'snow') { setMode('both'); if (loading) { if (matchMedia('(max-width: 900px)').matches) togglePanel(false); return; } }
     if (loading) { loadSeq++; setLoading(false); setProgress(null); loadedBox = null; setStatus(obs.length.toLocaleString() + ' observations loaded (stopped).'); return; }
     loadObs();
     if (matchMedia('(max-width: 900px)').matches) togglePanel(false);
@@ -942,6 +968,10 @@
     $('date').textContent = dayLabel(cur);
     $('slider').value = cur - start;
     setSnowDay(cur); preload(cur + 1); preload(cur + 2);
+    if (mode === 'snow') {
+      $('count').textContent = 'Snow only · sightings hidden';
+      updateLinks(); drawChart(); return;
+    }
     obs.forEach(function (o) {
       var dist = Math.abs(o.day - cur), vis = dist <= w && (showObs || !o.obscured);
       if (vis) {
@@ -995,10 +1025,11 @@
     cv.width = W * dpr; cv.height = H * dpr;
     var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     var n = end - start + 1, bw = W / n, max = 1, d, w = +$('win').value;
-    for (d = start; d <= end; d++) max = Math.max(max, counts[d] || 0);
-    g.fillStyle = hexA(color, 0.13); g.fillRect((cur - w - start) * bw, 0, (2 * w + 1) * bw, H);
+    var hideObs = mode === 'snow';      // snow only: plain timeline, no sightings bars
+    if (!hideObs) for (d = start; d <= end; d++) max = Math.max(max, counts[d] || 0);
+    if (mode !== 'snow') { g.fillStyle = hexA(color, 0.13); g.fillRect((cur - w - start) * bw, 0, (2 * w + 1) * bw, H); }
     g.fillStyle = css('--line'); g.fillRect(0, H - 1, W, 1);
-    for (d = start; d <= end; d++) {
+    for (d = hideObs ? end + 1 : start; d <= end; d++) {
       var c = counts[d] || 0; if (!c) continue;
       var h = Math.max(2, (c / max) * (H - 6));
       g.fillStyle = Math.abs(d - cur) <= w ? color : css('--muted');
@@ -1009,7 +1040,7 @@
     g.fillStyle = css('--fg'); g.fillRect((cur - start + 0.5) * bw - 1, 0, 2, H);
     $('axisStart').textContent = dayStr(start);
     $('axisEnd').textContent = dayStr(end);
-    $('axisPeak').textContent = obs.length ? 'sightings per day · peak ' + max : '';
+    $('axisPeak').textContent = obs.length && !hideObs ? 'sightings per day · peak ' + max : '';
   }
   function scrub(e) {
     var r = cv.getBoundingClientRect();
@@ -1032,16 +1063,33 @@
     catch (e) { setStatus('Copy this link: ' + location.href); }
   });
 
+  // ---------- show: snow + sightings / snow only / sightings only ----------
+  var obsLoaded = false;
+  function setMode(m) {
+    mode = m;
+    document.querySelectorAll('#mode button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-m') === m ? 'true' : 'false'); });
+    if (m === 'snow') map.removeLayer(obsLayer); else if (!map.hasLayer(obsLayer)) obsLayer.addTo(map);
+    document.querySelector('.legend').style.visibility = m === 'snow' ? 'hidden' : '';
+    $('snowSection').style.opacity = m === 'obs' ? '.5' : '';
+    $('obsSection').style.opacity = m === 'snow' ? '.5' : '';
+    clearTiles(); preloaded = {}; syncTiles();
+    savePrefs(); writeHash(); checkArea(); update();
+    // sightings were never fetched (page opened in snow-only mode): fetch them now
+    if (m !== 'snow' && !obsLoaded && !loading) loadObs();
+  }
+  $('mode').addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('button[data-m]'); if (b && b.getAttribute('data-m') !== mode) setMode(b.getAttribute('data-m'));
+  });
+  $('layer').addEventListener('change', function () { if (mode === 'obs') setMode('both'); });
+
   // ---------- start ----------
   applyColor();
   setTaxon(taxon);
   $('slider').max = end - start;
-  syncTiles();
-  update();
-  if (taxon.id && !taxon.name) {
-    inat('taxa/' + taxon.id, {}).then(function (j) { if (j && j.results && j.results[0]) setTaxon(taxonFromApi(j.results[0])); loadObs(); })
-      .catch(function () { loadObs(); });
-  } else loadObs();
+  setMode(mode);         // draws the tiles, and loads sightings unless the page opens in snow-only mode
+  if (taxon.id && !taxon.name) {   // shared link with only a taxon id: look up its name for display
+    inat('taxa/' + taxon.id, {}).then(function (j) { if (j && j.results && j.results[0]) setTaxon(taxonFromApi(j.results[0])); }).catch(function () {});
+  }
 })();
 </script>
 </body>

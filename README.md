@@ -9,12 +9,14 @@ Open `snow-inat-map.html` in a browser. There is no build step, server or API ke
 
 ## Features
 
+- **Show what you need:** *Snow + sightings*, *Snow only* (no observations are drawn, and none are
+  downloaded if the page opens this way) or *Sightings only* (no snow raster).
 - **Any species.** Search iNaturalist's taxonomy (species, genus, family…) by common or scientific
   name. The default is *Boletus rex-veris*, the spring king bolete.
 - **11 snow rasters** from NOAA NOHRSC, switchable at any time:
   snow depth, snow water equivalent (SWE), snow cover, snowpack density, average snowpack
   temperature, 24-hour SWE change, snowmelt, snowfall precipitation, non-snow precipitation,
-  surface sublimation and blowing-snow sublimation — or no raster at all.
+  surface sublimation and blowing-snow sublimation.
 - **Timeline playback.** Play, pause, step a day at a time, drag across the per-day histogram, or use
   the keyboard (<kbd>Space</kbd> plays/pauses, <kbd>←</kbd>/<kbd>→</kbd> step a day).
 - **Time window.** Sightings within ±8 days of the current date are shown by default (adjustable
@@ -32,7 +34,7 @@ Open `snow-inat-map.html` in a browser. There is no build step, server or API ke
   search on iNaturalist, to NOHRSC's National Snow Analysis for the current day, and to the full NOHRSC
   image (with legend) for the selected raster.
 - **Shareable links.** The address bar keeps the species, dates, current day, raster, quality filter and
-  map view, so *Copy link to this view* reopens exactly what you see.
+  map view and what is shown, so *Copy link to this view* reopens exactly what you see.
 - **Large datasets.** Load an iNaturalist export (`.zip` or `.csv`) when you need more than 10,000
   observations.
 - Base maps: topographic, OpenStreetMap, satellite, light and dark. Works on phones (the controls
