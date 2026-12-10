@@ -1,2 +1,122 @@
-# snow-bolete-map
-Interactive map with iNaturalist spring king bolete (Boletus rex-veris) observations with NOAA's snow depth tiles based on date. BASIC TEST
+# Snow iNat Map
+
+An interactive, single-page map that plays NOAA snow rasters day by day and overlays
+[iNaturalist](https://www.inaturalist.org/) observations of any species you choose. Use it to see how
+sightings line up with snowpack, snowmelt or snowfall — for example, spring king boletes
+(*Boletus rex-veris*) fruiting along the retreating snow line.
+
+Open `snow-inat-map.html` in a browser. There is no build step, server or API key.
+
+## Features
+
+- **Any species.** Search iNaturalist's taxonomy (species, genus, family…) by common or scientific
+  name. The default is *Boletus rex-veris*, the spring king bolete.
+- **11 snow rasters** from NOAA NOHRSC, switchable at any time:
+  snow depth, snow water equivalent (SWE), snow cover, snowpack density, average snowpack
+  temperature, 24-hour SWE change, snowmelt, snowfall precipitation, non-snow precipitation,
+  surface sublimation and blowing-snow sublimation — or no raster at all.
+- **Timeline playback.** Play, pause, step a day at a time, drag across the per-day histogram, or use
+  the keyboard (<kbd>Space</kbd> plays/pauses, <kbd>←</kbd>/<kbd>→</kbd> step a day).
+- **Time window.** Sightings within ±8 days of the current date are shown by default (adjustable
+  0–30). Today's sightings are drawn larger, and others can fade with distance in time.
+- **Custom colour** for the observation dots (presets or any colour), plus dot size.
+- **Filters:** date range with quick presets, quality grade (all / verifiable / research grade) and
+  "only the area currently on the map".
+- **Source links.** Each popup links to the observation on iNaturalist. The panel links to the same
+  search on iNaturalist, to NOHRSC's National Snow Analysis for the current day, and to the full NOHRSC
+  image (with legend) for the selected raster.
+- **Shareable links.** The address bar keeps the species, dates, current day, raster, quality filter and
+  map view, so *Copy link to this view* reopens exactly what you see.
+- **Large datasets.** Load an iNaturalist export (`.zip` or `.csv`) when you need more than 10,000
+  observations.
+- Base maps: topographic, OpenStreetMap, satellite, light and dark. Works on phones (the controls
+  become a bottom sheet) and follows the system light/dark theme. Display preferences are remembered
+  in your browser.
+
+## Data sources
+
+### NOAA NOHRSC snow model
+
+Rasters come from the NOHRSC National Snow Analyses georeferenced Google Earth tiles:
+
+```
+https://www.nohrsc.noaa.gov/snow_model/GE/<YYYYMMDD>/<product>/<product>_<YYYYMMDD>05_R<row>C<col>_us.png
+```
+
+Each tile is 4.2667° square on a 7 × 15 grid covering the lower 48 states (~1 km model grid, valid
+05 UTC). Only the tiles in view are requested, and the next two days are preloaded during playback.
+Pixels with a zero value are transparent. The legend for each raster is on NOHRSC's full national
+image, linked from the panel.
+
+| Product code | Raster |
+|---|---|
+| `nsm_depth` | Snow depth |
+| `nsm_swe` | Snow water equivalent |
+| `nsm_sc` | Snow cover |
+| `nsm_density` | Snowpack density |
+| `nsm_ave_temp_24hr` | Average snowpack temperature |
+| `nsm_swe_change_24hr` | SWE change, 24 h |
+| `nsm_melt_24hr` | Snowmelt, 24 h |
+| `ruc_snow_precip_24hr` | Snowfall precipitation, 24 h |
+| `ruc_nonsnow_precip_24hr` | Non-snow precipitation, 24 h |
+| `nsm_surface_sub_24hr` | Surface sublimation, 24 h |
+| `nsm_blowing_snow_sub_24hr` | Blowing-snow sublimation, 24 h |
+
+### iNaturalist API
+
+Observations are read from `https://api.inaturalist.org/v1/observations`, and species search uses
+`/v1/taxa/autocomplete`. The client follows iNaturalist's
+[API recommended practices](https://www.inaturalist.org/pages/api+recommended+practices):
+
+- **Rate limit:** requests go through a single queue, one at a time and at most one per second, with
+  exponential back-off on HTTP 429 and 5xx responses.
+- **Fewer, larger requests:** `per_page=200`, the maximum.
+- **No deep paging:** results are sorted with `order_by=id&order=asc` and paged with `id_above`, and
+  loading stops at 10,000 observations. For more, the page points you to an iNaturalist export.
+- **No repeat requests:** responses are cached for the session; species search is debounced and drops
+  superseded queries before they are sent; the default species' id is taken from the first page of
+  results instead of an extra lookup.
+- **Smaller queries:** an optional map-area filter (`swlat`/`swlng`/`nelat`/`nelng`) and quality
+  filters reduce how much is fetched.
+- **Attribution:** popups show the observer and the photo's license/attribution, and link back to the
+  observation.
+
+Browsers do not allow web pages to set a custom `User-Agent` header, so the app cannot send one; the
+browser's normal `Referer` identifies the page instead. No sign-in or token is needed because only
+public data is read.
+
+Locations that iNaturalist obscures (threatened taxa or observer privacy) are only accurate to roughly
+20 km. They are drawn as hollow dots and can be hidden.
+
+## Loading an iNaturalist export
+
+1. Sign in at inaturalist.org (exports need an account).
+2. Open the export page from **Need more than 10,000 observations?** in the panel — it opens with your
+   species and dates filled in.
+3. Include at least `id`, `observed_on`, `latitude`, `longitude`. Optional: `url`, `image_url`,
+   `place_guess`, `scientific_name`, `common_name`, `user_login`, `coordinates_obscured`.
+4. Download the `.zip` when it is ready and choose it with **Open export file**. The date range
+   switches to the dates in the file.
+
+## Running locally
+
+Open the HTML file directly, or serve the folder:
+
+```sh
+python3 -m http.server 8000
+# then visit http://localhost:8000/snow-inat-map.html
+```
+
+Leaflet 1.9.4 and JSZip 3.10.1 load from cdnjs. Base map tiles come from OpenTopoMap,
+OpenStreetMap, Esri and CARTO.
+
+## Credits
+
+- Snow data: [NOAA National Operational Hydrologic Remote Sensing Center (NOHRSC)](https://www.nohrsc.noaa.gov/)
+- Observations: [iNaturalist](https://www.inaturalist.org/) and its contributors; photos remain under
+  their owners' licenses
+- Mapping: [Leaflet](https://leafletjs.com/)
+
+## License
+
+MIT — see [LICENSE](LICENSE).
