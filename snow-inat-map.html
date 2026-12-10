@@ -74,9 +74,6 @@
   .tname { min-width: 0; }
   .tname b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tname i, .tname small { color: var(--muted); font-size: 12px; }
-  #taxonCard { display: flex; gap: 10px; align-items: center; margin-top: 10px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); }
-  #taxonCard .tname { flex: 1; }
-  #taxonCard a { font-size: 12px; white-space: nowrap; }
 
   /* status */
   #statusBox { margin-top: 10px; font-size: 12px; color: var(--muted); min-height: 1.4em; }
@@ -90,15 +87,32 @@
   .sw { width: 26px; height: 26px; min-height: 0; border-radius: 50%; padding: 0; border: 2px solid var(--solid); box-shadow: 0 0 0 1px var(--line); }
   .sw[aria-pressed=true] { box-shadow: 0 0 0 2px var(--fg); }
   .sw.custom { background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); }
-  #picker { margin-top: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); display: grid; gap: 10px; }
-  #picker[hidden] { display: none; }
+  /* species list */
+  .taxa { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin-top: 10px; }
+  .tx { display: flex; gap: 8px; align-items: center; padding: 5px 4px 5px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); }
+  .tx.off .thumb, .tx.off .tname { opacity: .45; }
+  .tx .thumb { width: 32px; height: 32px; }
+  .tx .tname { flex: 1; min-width: 0; line-height: 1.3; }
+  .tx .tname a { color: var(--fg); text-decoration: none; }
+  .tx .tname a:hover b { text-decoration: underline; }
+  .tx .tname small { display: block; color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .txColor { width: 24px; height: 24px; min-height: 0; padding: 0; border-radius: 50%; border: 2px solid var(--solid); box-shadow: 0 0 0 1px var(--line); flex: none; }
+  .txColor[aria-expanded=true] { box-shadow: 0 0 0 2px var(--fg); }
+  .tx .icon { width: 32px; min-height: 32px; border: 0; background: transparent; color: var(--muted); }
+  .tx .icon:hover { color: var(--fg); }
+  #colorPop { border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: var(--solid); display: grid; gap: 10px; }
+  .popHead { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); gap: 8px; }
+  .popHead .chip { min-height: 28px; }
+  .taxaLegend { padding: 6px 10px; font-size: 12px; display: grid; gap: 3px; max-width: 190px; }
+  .taxaLegend div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .taxaLegend i, .pop .pdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
   .pk-row { display: grid; grid-template-columns: 76px 1fr; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
   input.pk { -webkit-appearance: none; appearance: none; height: 16px; border-radius: 8px; border: 1px solid var(--line); margin: 0; }
   input.pk::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 2px solid #222; box-shadow: 0 1px 3px rgba(0,0,0,.35); cursor: pointer; }
   input.pk::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 2px solid #222; cursor: pointer; }
   input.pk::-moz-range-track { background: transparent; }
   .hexwrap { display: flex; gap: 8px; align-items: center; }
-  .hexwrap i { width: 30px; height: 30px; border-radius: 8px; flex: none; background: var(--obs); border: 1px solid var(--line); }
+  .hexwrap i { width: 30px; height: 30px; border-radius: 8px; flex: none; background: var(--pick, var(--obs)); border: 1px solid var(--line); }
   #pkHex { font-family: ui-monospace, Menlo, monospace; text-transform: lowercase; }
   #pkHex.bad { border-color: var(--danger); }
   input[type=color] { width: 34px; height: 30px; border: 1px solid var(--line); border-radius: 8px; padding: 2px; background: var(--soft); cursor: pointer; }
@@ -123,8 +137,8 @@
   #count { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .legend { display: flex; gap: 12px; font-size: 12px; color: var(--muted); align-items: center; }
   .legend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
-  .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--obs); border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.2); }
-  .dot.hollow { background: transparent; border-color: var(--obs); box-shadow: none; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--muted); border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.2); }
+  .dot.hollow { background: transparent; border-color: var(--muted); box-shadow: none; }
   #speed { width: auto; min-height: 34px; padding: 4px 8px; font-size: 12px; }
   #chartwrap { position: relative; height: 56px; margin-top: 8px; }
   #chart { width: 100%; height: 100%; display: block; cursor: pointer; touch-action: none; }
@@ -206,17 +220,24 @@
     </section>
 
     <section>
-      <h2>Species</h2>
+      <h2>Species <span id="taxaCount" class="muted"></span></h2>
       <div class="search">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-        <input id="taxonSearch" type="search" placeholder="Search iNaturalist, e.g. morel, Pinus…" autocomplete="off"
-          role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list" aria-label="Search species">
+        <input id="taxonSearch" type="search" placeholder="Add a species, e.g. morel, Pinus…" autocomplete="off"
+          role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list" aria-label="Add a species">
         <ul id="results" role="listbox"></ul>
       </div>
-      <div id="taxonCard">
-        <img id="taxonImg" class="thumb" alt="">
-        <div class="tname"><b id="taxonCommon">—</b><i id="taxonSci"></i></div>
-        <a id="taxonLink" href="#" target="_blank" rel="noopener">iNat ↗</a>
+      <div id="taxaList" class="taxa" role="list"></div>
+      <p id="taxaEmpty" class="muted" hidden style="margin:8px 0 0">No species yet — search above to add one.</p>
+      <div id="popHome" hidden>
+        <div id="colorPop">
+          <div class="popHead"><span id="popTitle">Colour</span><button id="popDone" class="chip" type="button">Done</button></div>
+          <div class="swatches" id="swatches"></div>
+          <div class="pk-row"><span>Hue</span><input id="pkH" class="pk" type="range" min="0" max="359" aria-label="Hue"></div>
+          <div class="pk-row"><span>Saturation</span><input id="pkS" class="pk" type="range" min="0" max="100" aria-label="Saturation"></div>
+          <div class="pk-row"><span>Lightness</span><input id="pkL" class="pk" type="range" min="5" max="95" aria-label="Lightness"></div>
+          <div class="pk-row"><span>Hex</span><div class="hexwrap"><i id="pkPrev"></i><input id="pkHex" type="text" maxlength="7" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Hex colour code"></div></div>
+        </div>
       </div>
     </section>
 
@@ -268,22 +289,6 @@
 
     <section id="obsSection">
       <h2>Observations</h2>
-      <div class="field"><span>Dot colour</span>
-        <div class="swatches" id="swatches">
-          <button class="sw" type="button" data-c="#e8590c" style="background:#e8590c" aria-label="Orange"></button>
-          <button class="sw" type="button" data-c="#d6336c" style="background:#d6336c" aria-label="Pink"></button>
-          <button class="sw" type="button" data-c="#7048e8" style="background:#7048e8" aria-label="Purple"></button>
-          <button class="sw" type="button" data-c="#2f9e44" style="background:#2f9e44" aria-label="Green"></button>
-          <button class="sw" type="button" data-c="#f59f00" style="background:#f59f00" aria-label="Yellow"></button>
-          <button class="sw" type="button" data-c="#111111" style="background:#111111" aria-label="Black"></button>
-          <button id="customSw" class="sw custom" type="button" aria-label="Custom colour" aria-expanded="false" aria-controls="picker" title="Custom colour"></button>
-        </div>
-        <div id="picker" hidden>
-          <div class="pk-row"><span>Hue</span><input id="pkH" class="pk" type="range" min="0" max="359" aria-label="Hue"></div>
-          <div class="pk-row"><span>Saturation</span><input id="pkS" class="pk" type="range" min="0" max="100" aria-label="Saturation"></div>
-          <div class="pk-row"><span>Lightness</span><input id="pkL" class="pk" type="range" min="5" max="95" aria-label="Lightness"></div>
-          <div class="pk-row"><span>Hex</span><div class="hexwrap"><i id="pkPrev"></i><input id="pkHex" type="text" maxlength="7" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Hex colour code"></div></div>
-        </div></div>
       <div class="field"><span>Show sightings within ± days of the current date</span>
         <div class="rangeRow"><input id="win" type="range" min="0" max="30" value="8" aria-label="Window in days"><output id="winOut">±8 d</output></div></div>
       <div class="field"><span>Dot size</span>
@@ -382,13 +387,36 @@
   function safeUrl(u) { return /^https?:\/\//i.test(u || '') ? u : ''; }
   function hexA(hex, a) { var n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
 
+  // ---------- species state ----------
+  // Each species: its own colour, visibility, rows and load state.
+  var PALETTE = ['#e8590c', '#1c7ed6', '#2f9e44', '#d6336c', '#7048e8', '#f59f00', '#0c8599', '#5f3dc4'];
+  var SWATCHES = PALETTE.concat(['#c92a2a', '#111111']);
+  var MAX_TAXA = 8, uidSeq = 0, taxa = [];
+  // lower = more specific; used when a genus and one of its species are both on the map
+  var RANK_LEVEL = { form: 5, variety: 5, subspecies: 5, hybrid: 7, species: 10, complex: 11, subsection: 12, section: 13, subgenus: 15,
+    genus: 20, subtribe: 24, tribe: 25, subfamily: 27, family: 30, superfamily: 33, suborder: 37, order: 40, superorder: 43,
+    subclass: 47, class: 50, subphylum: 57, phylum: 60, kingdom: 70 };
+  function nextColor() {
+    var used = taxa.map(function (t) { return t.color.toLowerCase(); });
+    return PALETTE.filter(function (c) { return used.indexOf(c) < 0; })[0] || PALETTE[taxa.length % PALETTE.length];
+  }
+  function makeTaxon(o) {
+    return { uid: ++uidSeq, id: o.id || null, name: o.name || '', common: o.common || '', rank: o.rank || '', rankLevel: o.rankLevel || null,
+      photo: o.photo || '', color: normHex(o.color || '') || nextColor(), on: o.on !== false, file: !!o.file,
+      rows: [], counts: {}, shown: 0, status: '', loadedFor: null, failed: null, error: '', fromSaved: null, capped: false };
+  }
+  // compact form for share links and saved preferences: id|colour|on|scientific name|common name
+  function serT(t) { return [t.id || '', t.color.slice(1), t.on ? 1 : 0, t.name, t.common].join('|'); }
+  function parseT(v) { var a = String(v).split('|'); return { id: +a[0] || null, color: '#' + (a[1] || ''), on: a[2] !== '0', name: a[3] || '', common: a[4] || '' }; }
+
   // ---------- preferences (kept in this browser only) ----------
   var PREF_KEY = 'snowinatmap.prefs';
   var prefs = {};
   try { prefs = JSON.parse(localStorage.getItem(PREF_KEY) || '{}') || {}; } catch (e) { prefs = {}; }
   function savePrefs() {
-    prefs = { color: color, win: $('win').value, size: $('dotSize').value, op: $('snowOp').value, base: $('basemap').value,
-      fade: $('fade').checked, obsc: $('showObscured').checked, speed: $('speed').value, layer: $('layer').value, inView: $('inView').checked, mode: mode };
+    prefs = { win: $('win').value, size: $('dotSize').value, op: $('snowOp').value, base: $('basemap').value,
+      fade: $('fade').checked, obsc: $('showObscured').checked, speed: $('speed').value, layer: $('layer').value, inView: $('inView').checked, mode: mode,
+      taxa: taxa.filter(function (t) { return !t.file; }).map(serT) };
     try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) { /* storage unavailable */ }
   }
   if (prefs.win != null) $('win').value = prefs.win;
@@ -403,13 +431,15 @@
   // what to show: 'both', 'snow' (raster only) or 'obs' (sightings only)
   var MODES = ['both', 'snow', 'obs'];
   var mode = MODES.indexOf(prefs.mode) >= 0 ? prefs.mode : (prefs.layer === 'none' ? 'obs' : 'both');
-  var color = /^#[0-9a-f]{6}$/i.test(prefs.color || '') ? prefs.color : '#e8590c';
 
   // ---------- shareable state in the URL hash ----------
   var hash = new URLSearchParams(location.hash.slice(1));
-  var taxon = { id: null, name: 'Boletus rex-veris', common: 'Spring king bolete', photo: '' };
-  if (hash.get('taxon_id')) taxon = { id: +hash.get('taxon_id') || null, name: hash.get('taxon') || '', common: hash.get('common') || '', photo: '' };
-  else if (hash.get('taxon')) taxon = { id: null, name: hash.get('taxon'), common: '', photo: '' };
+  var initial = hash.getAll('t').map(parseT);
+  if (!initial.length && hash.get('taxon_id')) initial = [{ id: +hash.get('taxon_id') || null, name: hash.get('taxon') || '', common: hash.get('common') || '' }];
+  else if (!initial.length && hash.get('taxon')) initial = [{ name: hash.get('taxon'), common: hash.get('common') || '' }];
+  if (!initial.length && Array.isArray(prefs.taxa)) initial = prefs.taxa.map(parseT);
+  if (!initial.length && !Array.isArray(prefs.taxa)) initial = [{ name: 'Boletus rex-veris', common: 'Spring king bolete', color: prefs.color }];
+  initial.forEach(function (o) { if ((o.id || o.name) && taxa.length < MAX_TAXA) taxa.push(makeTaxon(o)); });
   if (/^\d{4}-\d\d-\d\d$/.test(hash.get('d1') || '')) $('d1').value = hash.get('d1');
   if (/^\d{4}-\d\d-\d\d$/.test(hash.get('d2') || '')) $('d2').value = hash.get('d2');
   if (hash.get('layer') && document.querySelector('#layer option[value="' + CSS.escape(hash.get('layer')) + '"]')) $('layer').value = hash.get('layer');
@@ -419,9 +449,7 @@
 
   function writeHash() {
     var p = new URLSearchParams();
-    if (taxon.id) p.set('taxon_id', taxon.id);
-    if (taxon.name) p.set('taxon', taxon.name);
-    if (taxon.common) p.set('common', taxon.common);
+    taxa.forEach(function (t) { if (!t.file) p.append('t', serT(t)); });
     p.set('d1', $('d1').value); p.set('d2', $('d2').value);
     p.set('date', dayStr(cur)); p.set('layer', $('layer').value);
     if ($('quality').value !== 'any') p.set('q', $('quality').value);
@@ -571,18 +599,101 @@
     return job;
   }
 
-  // ---------- species search ----------
-  function setTaxon(t) {
-    taxon = t;
-    $('taxonCommon').textContent = t.common || t.name || '—';
-    $('taxonSci').textContent = t.common ? t.name : (t.rank ? t.rank : '');
-    $('taxonImg').src = t.photo || 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
-    $('taxonLink').href = t.id ? 'https://www.inaturalist.org/taxa/' + t.id : 'https://www.inaturalist.org/taxa/search?q=' + encodeURIComponent(t.name);
-    $('openLabel').textContent = t.common || t.name || 'Species & layers';
-    updateLinks();
+  // ---------- species list ----------
+  var BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+  var EYE = '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
+  var EYE_OFF = '<path d="M3 3l18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7c1.9 0 3.5-.6 4.9-1.4"/>';
+  var CROSS = '<path d="M6 6l12 12M18 6L6 18"/>';
+  var pop = $('colorPop'), colorFor = null;
+  function displayName(t) { return t.common || t.name || 'Unnamed'; }
+  function taxonUrl(t) { return t.file ? '' : t.id ? 'https://www.inaturalist.org/taxa/' + t.id : 'https://www.inaturalist.org/taxa/search?q=' + encodeURIComponent(t.name); }
+  function byUid(uid) { return taxa.filter(function (t) { return t.uid === uid; })[0]; }
+  function statText(t) {
+    if (t.status === 'loading') return 'Loading…';
+    if (!t.on) return 'Hidden';
+    if (query && t.failed === query.key) return 'Could not load';
+    if (t.loadedFor) return t.shown.toLocaleString() + ' sighting' + (t.shown === 1 ? '' : 's') + (t.capped ? ' (first 10,000)' : '') + (t.file ? ' · export file' : '');
+    return 'Not loaded yet';
   }
+  function renderTaxa() {
+    var ul = $('taxaList');
+    $('popHome').appendChild(pop);          // keep the picker element alive while the list is rebuilt
+    ul.innerHTML = '';
+    taxa.forEach(function (t) {
+      var row = document.createElement('div'), url = safeUrl(taxonUrl(t)), nm = esc(displayName(t));
+      row.className = 'tx' + (t.on ? '' : ' off'); row.setAttribute('role', 'listitem'); row.dataset.uid = t.uid;
+      row.innerHTML =
+        '<button class="txColor" type="button" style="background:' + t.color + '" aria-label="Colour for ' + nm + '" aria-expanded="' + (colorFor === t.uid) + '"></button>' +
+        '<img class="thumb" alt="" src="' + esc(safeUrl(t.photo) || BLANK) + '">' +
+        '<div class="tname">' + (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener" title="Open on iNaturalist">' : '<span>') + '<b>' + nm + '</b>' + (url ? '</a>' : '</span>') +
+        '<small>' + (t.common && t.name ? '<i>' + esc(t.name) + '</i> · ' : '') + '<span class="txStat">' + esc(statText(t)) + '</span></small></div>' +
+        '<button class="icon txEye" type="button" aria-pressed="' + t.on + '" aria-label="' + (t.on ? 'Hide ' : 'Show ') + nm + '" title="' + (t.on ? 'Hide' : 'Show') + '">' +
+        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (t.on ? EYE : EYE_OFF) + '</svg></button>' +
+        '<button class="icon txDel" type="button" aria-label="Remove ' + nm + '" title="Remove">' +
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">' + CROSS + '</svg></button>';
+      ul.appendChild(row);
+      if (colorFor === t.uid) ul.appendChild(pop);
+    });
+    $('taxaCount').textContent = taxa.length ? taxa.length + ' of ' + MAX_TAXA : '';
+    $('taxaEmpty').hidden = taxa.length > 0;
+    var vis = taxa.filter(function (t) { return t.on; });
+    $('openLabel').textContent = vis.length ? displayName(vis[0]) + (vis.length > 1 ? ' +' + (vis.length - 1) : '') : 'Species & layers';
+    document.documentElement.style.setProperty('--obs', (vis[0] || taxa[0] || { color: PALETTE[0] }).color);
+    renderLegend(); updateLinks();
+  }
+  function updateStats() {
+    document.querySelectorAll('#taxaList .tx').forEach(function (row) {
+      var t = byUid(+row.dataset.uid); if (t) row.querySelector('.txStat').textContent = statText(t);
+    });
+  }
+  function fillTaxon(t, i) {      // complete a species' details from iNaturalist data
+    var changed = false;
+    if (!t.id && i.id) { t.id = i.id; changed = true; }
+    if (!t.name && i.name) { t.name = i.name; changed = true; }
+    if (i.common && i.common !== t.common) { t.common = i.common; changed = true; }
+    if (!t.rank && i.rank) t.rank = i.rank;
+    if (!t.rankLevel && i.rankLevel) t.rankLevel = i.rankLevel;
+    if (!t.photo && i.photo) { t.photo = i.photo; changed = true; }
+    if (changed) { renderTaxa(); savePrefs(); writeHash(); }
+  }
+  function toggleTaxon(t) {
+    t.on = !t.on;
+    var wasLoading = t.status === 'loading';
+    rebuild(); renderTaxa(); savePrefs(); writeHash();
+    if (!t.on && wasLoading) restartPump();
+    else if (t.on && !query) loadAll();
+    else if (t.on && !working) pump();
+  }
+  function removeTaxon(t) {
+    var wasLoading = t.status === 'loading';
+    taxa.splice(taxa.indexOf(t), 1);
+    if (colorFor === t.uid) colorFor = null;
+    rebuild(); renderTaxa(); savePrefs(); writeHash();
+    if (wasLoading) restartPump();
+    if (!taxa.length) setStatus('Add a species to see its sightings.');
+  }
+  $('taxaList').addEventListener('click', function (e) {
+    var row = e.target.closest && e.target.closest('.tx'); if (!row) return;
+    var t = byUid(+row.dataset.uid); if (!t) return;
+    if (e.target.closest('.txColor')) { colorFor = colorFor === t.uid ? null : t.uid; renderTaxa(); if (colorFor) syncPicker(); }
+    else if (e.target.closest('.txEye')) toggleTaxon(t);
+    else if (e.target.closest('.txDel')) removeTaxon(t);
+  });
+
+  // map key, shown when two or more species are visible
+  var legendCtl = L.control({ position: 'topright' });
+  legendCtl.onAdd = function () { var d = L.DomUtil.create('div', 'taxaLegend card'); L.DomEvent.disableClickPropagation(d); return d; };
+  legendCtl.addTo(map);
+  function renderLegend() {
+    var el = legendCtl.getContainer(); if (!el) return;
+    var vis = taxa.filter(function (t) { return t.on; });
+    el.hidden = vis.length < 2 || mode === 'snow';
+    el.innerHTML = vis.map(function (t) { return '<div><i style="background:' + t.color + '"></i>' + esc(displayName(t)) + '</div>'; }).join('');
+  }
+
+  // ---------- species search ----------
   function taxonFromApi(t) {
-    return { id: t.id, name: t.name, common: t.preferred_common_name || '', rank: t.rank,
+    return { id: t.id, name: t.name, common: t.preferred_common_name || '', rank: t.rank, rankLevel: t.rank_level,
       photo: t.default_photo ? t.default_photo.square_url : '', count: t.observations_count };
   }
   var searchSeq = 0, searchTimer = null, results = [], active = -1;
@@ -592,10 +703,11 @@
     list.innerHTML = '';
     if (note) { list.innerHTML = '<li class="note">' + esc(note) + '</li>'; showList(true); return; }
     results.forEach(function (t, i) {
-      var li = document.createElement('li');
+      var li = document.createElement('li'), have = taxa.some(function (x) { return x.id === t.id; });
       li.id = 'opt' + i; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', i === active ? 'true' : 'false');
       li.innerHTML = '<img class="thumb" alt="" src="' + esc(safeUrl(t.photo)) + '"><div class="tname"><b>' + esc(t.common || t.name) + '</b>' +
-        (t.common ? '<i>' + esc(t.name) + '</i> · ' : '') + '<small>' + esc(t.rank || '') + (t.count ? ' · ' + t.count.toLocaleString() + ' obs' : '') + '</small></div>';
+        (t.common ? '<i>' + esc(t.name) + '</i> · ' : '') + '<small>' + esc(t.rank || '') + (t.count ? ' · ' + t.count.toLocaleString() + ' obs' : '') +
+        (have ? ' · <b>on map</b>' : '') + '</small></div>';
       li.addEventListener('mousedown', function (e) { e.preventDefault(); choose(i); });
       list.appendChild(li);
     });
@@ -603,10 +715,15 @@
     if (active >= 0) input.setAttribute('aria-activedescendant', 'opt' + active); else input.removeAttribute('aria-activedescendant');
   }
   function choose(i) {
-    var t = results[i]; if (!t) return;
-    setTaxon(t); input.value = ''; results = []; showList(false); input.blur();
-    if (mode === 'snow') setMode('both');
-    loadObs();
+    var r = results[i]; if (!r) return;
+    input.value = ''; results = []; showList(false); input.blur();
+    var ex = taxa.filter(function (t) { return t.id && t.id === r.id; })[0];
+    if (ex) { if (!ex.on) toggleTaxon(ex); else setStatus(displayName(ex) + ' is already on the map.'); return; }
+    if (taxa.length >= MAX_TAXA) { setStatus('Up to ' + MAX_TAXA + ' species at a time — remove one first.', 'err'); return; }
+    taxa.push(makeTaxon(r));
+    renderTaxa(); savePrefs(); writeHash();
+    if (mode === 'snow') setMode('both');     // picking a species means you want to see it
+    if (!query) loadAll(); else if (!working) pump();
   }
   input.addEventListener('input', function () {
     var q = input.value.trim(), seq = ++searchSeq;
@@ -635,30 +752,40 @@
 
   // ---------- observations ----------
   function popupHtml(o) {
-    var img = safeUrl(o.photo), uri = safeUrl(o.uri);
+    var img = safeUrl(o.photo), uri = safeUrl(o.uri), t = o.tx || {};
     return '<div class="pop">' +
       (img ? '<img src="' + esc(img) + '" alt="" loading="lazy">' : '') +
-      '<div><b>' + esc(o.common || o.sci || taxon.common || taxon.name) + '</b>' + (o.common && o.sci ? '<br><i>' + esc(o.sci) + '</i>' : '') + '</div>' +
+      '<div><b><i class="pdot" style="background:' + (t.color || '#888') + '"></i>' + esc(o.common || o.sci || displayName(t)) + '</b>' +
+      (o.common && o.sci ? '<br><i>' + esc(o.sci) + '</i>' : '') + '</div>' +
       '<div class="meta">' + esc(dayLabel(o.day)) + (o.user ? ' · @' + esc(o.user) : '') + (o.place ? '<br>' + esc(o.place) : '') +
       (o.obscured ? '<br><i>Location obscured by iNaturalist (≈ ±20 km)</i>' : '') +
       (o.attribution ? '<br>Photo ' + esc(o.attribution) : '') + '</div>' +
       (uri ? '<a class="go" href="' + esc(uri) + '" target="_blank" rel="noopener">Open observation on iNaturalist ↗</a>' : '') +
       '</div>';
   }
-  function addRows(rows) {
-    rows.forEach(function (o) {
-      counts[o.day] = (counts[o.day] || 0) + 1;
-      o.marker = L.circleMarker([o.lat, o.lon], { renderer: obsRenderer, radius: 4 });
-      o.marker.bindPopup(function () { return popupHtml(o); }, { maxWidth: 260 });
-      obs.push(o);
-    });
-    update();
-  }
-  function resetObs() {
-    obsLayer.clearLayers(); obs = []; counts = {};
+  function resetTimeline() {
     start = dayNum($('d1').value); end = dayNum($('d2').value);
     cur = Math.min(Math.max(cur, start), end);
     $('slider').max = end - start;
+  }
+  // Combine the visible species into one set of dots. An observation found under two
+  // species on the list (e.g. a genus and one of its species) is drawn once, in the
+  // colour of the more specific one.
+  function rebuild() {
+    var best = new Map();
+    taxa.forEach(function (t) {
+      t.counts = {}; t.shown = 0;
+      if (!t.on) return;
+      var lvl = t.file ? 1000 : (t.rankLevel || RANK_LEVEL[t.rank] || 100);
+      t.rows.forEach(function (r) { var b = best.get(r.id); if (!b || lvl < b.lvl) best.set(r.id, { r: r, t: t, lvl: lvl }); });
+    });
+    obsLayer.clearLayers(); obs = []; counts = {};
+    best.forEach(function (v) {
+      var r = v.r; r.tx = v.t;
+      if (!r.marker) { r.marker = L.circleMarker([r.lat, r.lon], { renderer: obsRenderer, radius: 4 }); r.marker.bindPopup(function () { return popupHtml(r); }, { maxWidth: 260 }); }
+      obs.push(r); counts[r.day] = (counts[r.day] || 0) + 1; v.t.counts[r.day] = (v.t.counts[r.day] || 0) + 1; v.t.shown++;
+    });
+    update(); updateStats();
   }
   function fromApi(o) {
     if (!o.observed_on || !o.geojson) return null;
@@ -668,18 +795,14 @@
       place: o.place_guess || '', obscured: !!o.obscured, user: o.user ? o.user.login : '',
       sci: t.name || '', common: t.preferred_common_name || '' };
   }
+  function plainRow(o) { var c = Object.assign({}, o); delete c.marker; delete c.tx; return c; }
 
-  var loadSeq = 0, loading = false;
-  function setLoading(on) {
-    loading = on;
-    $('load').textContent = on ? 'Stop loading' : 'Load observations';
-  }
   // ---------- saved observations (IndexedDB, this browser only) ----------
-  // A finished load is saved so the same query does not go back to iNaturalist.
+  // A finished load is saved per species so the same query does not go back to iNaturalist.
   // Saved copies expire: 6 hours when the date range reaches into the last 30 days
   // (new sightings and identifications still arrive), 7 days for older ranges.
   // A saved copy for a larger map area also answers a query for any area inside it.
-  var DB_NAME = 'snowinatmap', STORE = 'queries', MAX_SAVED = 40, dbPromise = null;
+  var DB_NAME = 'snowinatmap', STORE = 'queries', MAX_SAVED = 60, dbPromise = null;
   function idb(req) { return new Promise(function (res, rej) { req.onsuccess = function () { res(req.result); }; req.onerror = function () { rej(req.error); }; }); }
   function openDb() {
     if (!dbPromise) dbPromise = new Promise(function (res, rej) {
@@ -724,100 +847,144 @@
     var need = mode !== 'snow' && $('inView').checked && !loading && loadedBox && !covers(loadedBox, boxOf(map.getBounds()));
     $('searchArea').hidden = !need;
   }
-  $('searchArea').addEventListener('click', function () { loadObs(); });
+  $('searchArea').addEventListener('click', function () { loadAll(); });
   $('inView').addEventListener('change', function () { savePrefs(); checkArea(); });
 
-  async function loadObs(opts) {
-    var force = opts && opts.force;
+  // ---------- loading ----------
+  // One query (dates, quality, area) is shared by all species; each species is then
+  // fetched — or read from its saved copy — one after another through the throttled queue.
+  var loadSeq = 0, loading = false, working = false, restart = false, query = null, forceFor = null;
+  function setLoading(on) { loading = on; $('load').textContent = on ? 'Stop loading' : 'Load observations'; }
+  function buildQuery() {
     var d1 = $('d1').value, d2 = $('d2').value;
-    if (!d1 || !d2 || dayNum(d2) < dayNum(d1)) { setStatus('Pick a valid date range.', 'err'); return; }
-    if (!taxon.id && !taxon.name) { setStatus('Search for a species first.', 'err'); return; }
-    var seq = ++loadSeq; setPlaying(false); preloaded = {}; obsLoaded = true;
-    resetObs(); setLoading(true); updateLinks(); writeHash();
-    $('refresh').hidden = true; $('searchArea').hidden = true;
-    var w = +$('win').value, lastId = 0, got = 0, total = null, stopped = false;
+    if (!d1 || !d2 || dayNum(d2) < dayNum(d1)) return null;
+    var w = +$('win').value;
     var params = { d1: dayStr(dayNum(d1) - w), d2: dayStr(dayNum(d2) + w), geo: true, per_page: PER_PAGE, order_by: 'id', order: 'asc', locale: navigator.language || 'en' };
-    if (taxon.id) params.taxon_id = taxon.id; else params.taxon_name = taxon.name;
     if ($('quality').value === 'research') params.quality_grade = 'research';
     if ($('quality').value === 'verifiable') params.verifiable = true;
-    var keyParams = Object.assign({}, params);     // query without area or paging
-    var keyFor = function (t) {
-      var k = Object.assign({}, keyParams); delete k.taxon_id; delete k.taxon_name;
-      if (t.id) k.taxon_id = t.id; else k.taxon_name = t.name.toLowerCase();
+    var box = $('inView').checked ? boxOf(map.getBounds(), 0.1) : null;
+    return { params: params, box: box, key: JSON.stringify([params, box]) };
+  }
+  function loadAll(opts) {
+    var q = buildQuery(); if (!q) { setStatus('Pick a valid date range.', 'err'); return; }
+    setPlaying(false); preloaded = {};
+    query = q; loadedBox = q.box; forceFor = opts && opts.force ? q.key : null;
+    resetTimeline();
+    taxa.forEach(function (t) { if (!t.file) { t.rows = []; t.loadedFor = null; t.failed = null; t.error = ''; t.fromSaved = null; t.capped = false; } });
+    $('refresh').hidden = true; $('searchArea').hidden = true;
+    rebuild(); renderTaxa(); updateLinks(); writeHash();
+    restartPump();
+  }
+  function restartPump() { loadSeq++; if (working) restart = true; else pump(); }
+  function pending() {
+    return query ? taxa.filter(function (t) { return t.on && !t.file && t.loadedFor !== query.key && t.failed !== query.key; }) : [];
+  }
+  async function pump() {
+    if (!query) return;
+    working = true; var seq = loadSeq, done = 0, todo;
+    setLoading(true); $('searchArea').hidden = true;
+    try {
+      while (seq === loadSeq && (todo = pending()).length) { await loadTaxon(todo[0], seq, done, done + todo.length); done++; }
+    } finally {
+      working = false;
+      if (restart) { restart = false; pump(); }
+      else if (seq === loadSeq) { setLoading(false); setProgress(null); finalStatus(); checkArea(); }
+    }
+  }
+  async function loadTaxon(t, seq, idx, n) {
+    var q = query, params = Object.assign({}, q.params), box = q.box;
+    var keyFor = function (x) {
+      var k = Object.assign({}, q.params);
+      if (x.id) k.taxon_id = x.id; else k.taxon_name = x.name.toLowerCase();
       return 'v1|' + new URLSearchParams(k).toString();
     };
-    var base = keyFor(taxon);
-    var box = $('inView').checked ? boxOf(map.getBounds(), 0.1) : null;
+    var base = keyFor(t), label = displayName(t) + (n > 1 ? ' (' + (idx + 1) + ' of ' + n + ')' : '');
+    if (t.id) params.taxon_id = t.id; else params.taxon_name = t.name;
     if (box) { params.swlat = box.s; params.swlng = box.w; params.nelat = box.n; params.nelng = box.e; }
-    loadedBox = box;
-    var name = taxon.common || taxon.name;
-
-    if (!force) {
-      var hit = null;
-      try { hit = await findSaved(base, box); } catch (e) { hit = null; }
-      if (seq !== loadSeq) return;
-      if (hit) {
-        if (hit.taxon && (!taxon.id || !taxon.photo)) setTaxon(hit.taxon);
-        addRows(hit.rows.filter(function (o) { return inBox(o, box); }).map(function (o) { return Object.assign({}, o); }));
-        setLoading(false);
-        setStatus(obs.length.toLocaleString() + ' observations of ' + name + ' from your saved copy (' + ago(Date.now() - hit.savedAt) + ').');
-        $('refresh').hidden = false; writeHash();
-        return;
-      }
-    }
-
-    setStatus('Loading ' + name + ' from iNaturalist…', 'busy'); setProgress(0);
+    t.status = 'loading'; t.rows = []; t.fromSaved = null; t.capped = false; updateStats();
     try {
+      if (forceFor !== q.key) {
+        var hit = null;
+        try { hit = await findSaved(base, box); } catch (e) { hit = null; }
+        if (seq !== loadSeq) return;
+        if (hit) {
+          if (hit.taxon) fillTaxon(t, hit.taxon);
+          t.rows = hit.rows.filter(function (o) { return inBox(o, box); }).map(function (o) { return Object.assign({}, o); });
+          t.loadedFor = q.key; t.fromSaved = hit.savedAt;
+          return;
+        }
+      }
+      setStatus('Loading ' + label + ' from iNaturalist…', 'busy'); setProgress(0);
+      var lastId = 0, got = 0, total = null;
       while (got < MAX_RESULTS) {
         params.id_above = lastId;
         var j = await inat('observations', params, function () { return seq !== loadSeq; });
-        if (!j || seq !== loadSeq) { stopped = true; return; }
+        if (!j || seq !== loadSeq) return;
         var res = j.results || [];
         if (total === null) total = j.total_results || 0;
-        var rows = [];
         res.forEach(function (o) {
           lastId = Math.max(lastId, o.id);
-          var row = fromApi(o); if (row) rows.push(row);
-          // learn the default taxon's id/photo from the first result rather than spending an extra request
-          if (!taxon.id && o.taxon && o.taxon.name && taxon.name && o.taxon.name.toLowerCase() === taxon.name.toLowerCase()) {
-            setTaxon({ id: o.taxon.id, name: o.taxon.name, common: o.taxon.preferred_common_name || taxon.common, rank: o.taxon.rank,
-              photo: o.taxon.default_photo ? o.taxon.default_photo.square_url : '' });
-            writeHash();
-          }
+          var row = fromApi(o); if (row) t.rows.push(row);
+          // learn the species' id / photo from the results rather than spending an extra request
+          var ot = o.taxon;
+          if (ot && ((!t.id && t.name && ot.name && ot.name.toLowerCase() === t.name.toLowerCase()) || (t.id && ot.id === t.id && (!t.photo || !t.rankLevel))))
+            fillTaxon(t, { id: ot.id, name: ot.name, common: ot.preferred_common_name, rank: ot.rank, rankLevel: ot.rank_level,
+              photo: ot.default_photo ? ot.default_photo.square_url : '' });
         });
         got += res.length;
-        addRows(rows);
+        rebuild();
         var target = Math.min(total, MAX_RESULTS);
         setProgress(target ? got / target : 1);
-        setStatus('Loaded ' + obs.length.toLocaleString() + ' of ' + target.toLocaleString() + '…', 'busy');
+        setStatus('Loading ' + label + ': ' + got.toLocaleString() + ' of ' + target.toLocaleString() + '…', 'busy');
         if (res.length < PER_PAGE) break;
       }
-      var msg = obs.length.toLocaleString() + ' observation' + (obs.length === 1 ? '' : 's') + ' of ' + name + ' loaded.';
-      if (total > MAX_RESULTS) msg += ' Stopped at ' + MAX_RESULTS.toLocaleString() + ' of ' + total.toLocaleString() + ' — narrow the dates or area, or use an export.';
-      if (!obs.length) msg = 'No observations with a location for these dates.';
-      setStatus(msg, total > MAX_RESULTS ? 'err' : '');
-      if (total <= MAX_RESULTS) {     // only complete results are saved
-        var recent = dayNum(params.d2) >= todayNum() - 30;
+      t.loadedFor = q.key; t.capped = total > MAX_RESULTS;
+      if (!t.capped) {     // only complete results are saved
+        var recent = dayNum(q.params.d2) >= todayNum() - 30;
         var saved = { box: box, savedAt: Date.now(), ttl: (recent ? 6 : 168) * 3600000,
-          taxon: taxon.id ? { id: taxon.id, name: taxon.name, common: taxon.common, rank: taxon.rank, photo: taxon.photo } : null,
-          rows: obs.map(function (o) { var c = Object.assign({}, o); delete c.marker; return c; }) };
+          taxon: t.id ? { id: t.id, name: t.name, common: t.common, rank: t.rank, rankLevel: t.rankLevel, photo: t.photo } : null,
+          rows: t.rows.map(plainRow) };
         // saved under the key it was asked by and, once the taxon id is known, under the id too
-        [base, keyFor(taxon)].filter(function (k, i, a) { return a.indexOf(k) === i; }).reduce(function (pr, k) {
+        [base, keyFor(t)].filter(function (k, i, a) { return a.indexOf(k) === i; }).reduce(function (pr, k) {
           return pr.then(function () { return putSaved(Object.assign({ key: k + '|' + JSON.stringify(box), base: k }, saved)); });
         }, Promise.resolve()).catch(function () { /* storage unavailable or full */ });
       }
     } catch (e) {
-      if (seq === loadSeq) setStatus('Could not load observations: ' + e.message, 'err');
+      if (seq === loadSeq) { t.failed = q.key; t.error = e.message; }
     } finally {
-      if (seq === loadSeq) { setLoading(false); setProgress(null); checkArea(); }
+      if (t.status === 'loading') t.status = '';
+      rebuild();
     }
   }
-  $('refresh').addEventListener('click', function () { loadObs({ force: true }); });
+  function finalStatus() {
+    var vis = taxa.filter(function (t) { return t.on; }), api = vis.filter(function (t) { return !t.file; });
+    if (!taxa.length) { setStatus('Add a species to see its sightings.'); return; }
+    if (!vis.length) { setStatus('All species are hidden.'); return; }
+    var failed = api.filter(function (t) { return query && t.failed === query.key; });
+    var capped = api.filter(function (t) { return t.capped; }), saved = api.filter(function (t) { return t.fromSaved; });
+    var n = obs.length, who = vis.length === 1 ? displayName(vis[0]) : vis.length + ' species';
+    var msg = n ? n.toLocaleString() + ' sighting' + (n === 1 ? '' : 's') + ' of ' + who + ' loaded' : 'No sightings with a location for these dates';
+    if (saved.length) msg += saved.length === api.length
+      ? ' from your saved copy (' + ago(Date.now() - Math.min.apply(null, saved.map(function (t) { return t.fromSaved; }))) + ')'
+      : ' (' + saved.length + ' from your saved copy)';
+    msg += '.';
+    if (capped.length) msg += ' Stopped at 10,000 for ' + capped.map(displayName).join(', ') + ' — narrow the dates or area, or use an export.';
+    if (failed.length) msg += ' Could not load ' + failed.map(displayName).join(', ') + ': ' + failed[0].error;
+    setStatus(msg, capped.length || failed.length ? 'err' : '');
+    $('refresh').hidden = !saved.length;
+  }
+  $('refresh').addEventListener('click', function () { loadAll({ force: true }); });
   $('load').addEventListener('click', function () {
-    if (mode === 'snow') { setMode('both'); if (loading) { if (matchMedia('(max-width: 900px)').matches) togglePanel(false); return; } }
-    if (loading) { loadSeq++; setLoading(false); setProgress(null); loadedBox = null; setStatus(obs.length.toLocaleString() + ' observations loaded (stopped).'); return; }
-    loadObs();
-    if (matchMedia('(max-width: 900px)').matches) togglePanel(false);
+    var mobile = matchMedia('(max-width: 900px)').matches;
+    if (mode === 'snow') { setMode('both'); if (loading) { if (mobile) togglePanel(false); return; } }
+    if (loading) {
+      loadSeq++; restart = false; setLoading(false); setProgress(null); loadedBox = null;
+      taxa.forEach(function (t) { if (t.status === 'loading') t.status = ''; }); updateStats();
+      setStatus(obs.length.toLocaleString() + ' sightings loaded (stopped).'); return;
+    }
+    if (!taxa.length) { setStatus('Add a species first.', 'err'); $('taxonSearch').focus(); return; }
+    loadAll();
+    if (mobile) togglePanel(false);
   });
 
   // ---------- date presets ----------
@@ -849,9 +1016,9 @@
     return rows;
   }
   async function loadFile(file) {
-    loadSeq++; setLoading(false); setPlaying(false);
     setStatus('Reading ' + file.name + '…', 'busy');
     try {
+      if (taxa.length >= MAX_TAXA) throw new Error('the list is full (' + MAX_TAXA + ' species) — remove one first');
       var text;
       if (/\.zip$/i.test(file.name)) {
         var z = await JSZip.loadAsync(file);
@@ -871,23 +1038,28 @@
         var lat = parseFloat(r[iLat]), lon = parseFloat(r[iLon]), d = (r[iDate] || '').slice(0, 10);
         if (!isFinite(lat) || !isFinite(lon) || !/^\d{4}-\d{2}-\d{2}$/.test(d)) { skipped++; return; }
         var day = dayNum(d); lo = Math.min(lo, day); hi = Math.max(hi, day);
-        rows.push({ id: r[iId], day: day, lat: lat, lon: lon, uri: col(r, iUrl) || ('https://www.inaturalist.org/observations/' + r[iId]),
+        rows.push({ id: +r[iId] || r[iId], day: day, lat: lat, lon: lon, uri: col(r, iUrl) || ('https://www.inaturalist.org/observations/' + r[iId]),
           photo: col(r, iImg), place: col(r, iPlace), obscured: /^true$/i.test(col(r, iObs)),
           sci: col(r, iSci), common: col(r, iCom), user: col(r, iUser) });
       });
       if (!rows.length) throw new Error('no rows with a date and coordinates');
-      $('d1').value = dayStr(lo); $('d2').value = dayStr(hi); cur = lo; preloaded = {};
-      loadedBox = null; $('searchArea').hidden = true; $('refresh').hidden = true;
-      resetObs(); addRows(rows); updateLinks(); writeHash();
-      setStatus(rows.length.toLocaleString() + ' observations from export' + (skipped ? ' (' + skipped + ' skipped: no date or location)' : '') + '.');
+      // the export becomes its own entry in the species list, with its own colour
+      var t = makeTaxon({ common: file.name.replace(/\.(zip|csv)$/i, ''), file: true });
+      t.rows = rows; t.loadedFor = 'file'; taxa.push(t);
+      $('d1').value = dayStr(lo); $('d2').value = dayStr(hi); cur = lo;
+      if (mode === 'snow') setMode('both');
+      loadAll();      // other species reload (or come from their saved copies) for the file's dates
+      if (skipped) setTimeout(function () { setStatus(skipped + ' rows in ' + file.name + ' had no date or location and were skipped.'); }, 50);
     } catch (e) { setStatus('Could not read file: ' + e.message, 'err'); }
   }
   $('file').addEventListener('change', function () { if (this.files[0]) loadFile(this.files[0]); this.value = ''; });
 
   // ---------- source links ----------
   function inatQuery() {
-    var p = new URLSearchParams();
-    if (taxon.id) p.set('taxon_id', taxon.id); else p.set('taxon_name', taxon.name);
+    var p = new URLSearchParams(), on = taxa.filter(function (t) { return t.on && !t.file; });
+    var ids = on.filter(function (t) { return t.id; }).map(function (t) { return t.id; });
+    if (ids.length) p.set('taxon_ids', ids.join(','));
+    else if (on[0]) p.set('taxon_name', on[0].name);
     p.set('d1', $('d1').value); p.set('d2', $('d2').value);
     if ($('quality').value === 'research') p.set('quality_grade', 'research');
     if ($('quality').value === 'verifiable') p.set('verifiable', 'true');
@@ -905,8 +1077,8 @@
       : nsa;
   }
 
-  // ---------- drawing ----------
-  // Colour picker built from sliders + hex field, so it works the same everywhere
+  // ---------- per-species colour picker ----------
+  // Built from sliders + hex field, so it works the same everywhere
   // (Android's native <input type=color> only offers a fixed palette).
   function hexToHsl(hex) {
     var n = parseInt(hex.slice(1), 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
@@ -925,7 +1097,7 @@
     return '#' + f(0) + f(8) + f(4);
   }
   function normHex(v) {
-    v = v.trim().toLowerCase(); if (v[0] !== '#') v = '#' + v;
+    v = String(v).trim().toLowerCase(); if (v[0] !== '#') v = '#' + v;
     if (/^#[0-9a-f]{3}$/.test(v)) v = '#' + v[1] + v[1] + v[2] + v[2] + v[3] + v[3];
     return /^#[0-9a-f]{6}$/.test(v) ? v : null;
   }
@@ -935,24 +1107,27 @@
     $('pkS').style.background = 'linear-gradient(to right,hsl(' + h + ',0%,' + l + '%),hsl(' + h + ',100%,' + l + '%))';
     $('pkL').style.background = 'linear-gradient(to right,#000,hsl(' + h + ',' + sat + '%,50%),#fff)';
   }
-  function applyColor(from) {
-    document.documentElement.style.setProperty('--obs', color);
-    var preset = false;
-    document.querySelectorAll('.sw[data-c]').forEach(function (b) {
-      var on = b.getAttribute('data-c').toLowerCase() === color.toLowerCase(); preset = preset || on;
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
-    $('customSw').setAttribute('aria-pressed', preset ? 'false' : 'true');
-    var hsl = from === 'slider' ? [+$('pkH').value, +$('pkS').value, +$('pkL').value] : hexToHsl(color);
+  $('swatches').innerHTML = SWATCHES.map(function (c) { return '<button class="sw" type="button" data-c="' + c + '" style="background:' + c + '" aria-label="Colour ' + c + '"></button>'; }).join('');
+  function syncPicker(from) {
+    var t = byUid(colorFor); if (!t) return;
+    var c = t.color;
+    $('popTitle').textContent = 'Colour for ' + displayName(t);
+    pop.style.setProperty('--pick', c);
+    document.querySelectorAll('#swatches .sw').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-c') === c.toLowerCase() ? 'true' : 'false'); });
+    var hsl = from === 'slider' ? [+$('pkH').value, +$('pkS').value, +$('pkL').value] : hexToHsl(c);
     if (from !== 'slider') { $('pkH').value = hsl[0]; $('pkS').value = hsl[1]; $('pkL').value = hsl[2]; }
-    if (from !== 'hex') { $('pkHex').value = color; $('pkHex').classList.remove('bad'); }
+    if (from !== 'hex') { $('pkHex').value = c; $('pkHex').classList.remove('bad'); }
     paintPicker(hsl[0], hsl[1], hsl[2]);
   }
-  function setColor(c, from) { color = c; applyColor(from); savePrefs(); update(); }
+  function setColor(c, from) {
+    var t = byUid(colorFor); if (!t) return;
+    t.color = c;
+    var sw = document.querySelector('.tx[data-uid="' + t.uid + '"] .txColor'); if (sw) sw.style.background = c;
+    var first = taxa.filter(function (x) { return x.on; })[0];
+    if (first) document.documentElement.style.setProperty('--obs', first.color);
+    syncPicker(from); renderLegend(); savePrefs(); writeHash(); update();
+  }
   $('swatches').addEventListener('click', function (e) { var c = e.target.getAttribute && e.target.getAttribute('data-c'); if (c) setColor(c); });
-  $('customSw').addEventListener('click', function () {
-    var open = $('picker').hidden; $('picker').hidden = !open; this.setAttribute('aria-expanded', open ? 'true' : 'false');
-  });
   ['pkH', 'pkS', 'pkL'].forEach(function (id) {
     $(id).addEventListener('input', function () { setColor(hslToHex(+$('pkH').value, +$('pkS').value, +$('pkL').value), 'slider'); });
   });
@@ -960,8 +1135,10 @@
     var c = normHex(this.value); this.classList.toggle('bad', !c && this.value.length > 0);
     if (c) setColor(c, 'hex');
   });
-  $('pkHex').addEventListener('blur', function () { this.value = color; this.classList.remove('bad'); });
+  $('pkHex').addEventListener('blur', function () { var t = byUid(colorFor); if (t) this.value = t.color; this.classList.remove('bad'); });
+  $('popDone').addEventListener('click', function () { colorFor = null; renderTaxa(); });
 
+  // ---------- drawing ----------
   function update() {
     var w = +$('win').value, base = +$('dotSize').value, fade = $('fade').checked, showObs = $('showObscured').checked, shown = 0;
     $('winOut').textContent = '±' + w + ' d'; $('dotOut').textContent = base;
@@ -973,12 +1150,12 @@
       updateLinks(); drawChart(); return;
     }
     obs.forEach(function (o) {
-      var dist = Math.abs(o.day - cur), vis = dist <= w && (showObs || !o.obscured);
+      var dist = Math.abs(o.day - cur), vis = dist <= w && (showObs || !o.obscured), c = o.tx.color;
       if (vis) {
         var a = fade ? 1 - 0.65 * (w ? dist / w : 0) : 1;
         o.marker.setStyle(o.obscured
-          ? { color: color, weight: 1.5, opacity: a, fillColor: color, fillOpacity: 0.12 * a }
-          : { color: '#ffffff', weight: 1, opacity: a, fillColor: color, fillOpacity: 0.95 * a });
+          ? { color: c, weight: 1.5, opacity: a, fillColor: c, fillOpacity: 0.12 * a }
+          : { color: '#ffffff', weight: 1, opacity: a, fillColor: c, fillOpacity: 0.95 * a });
         o.marker.setRadius(dist === 0 ? base + 2 : base);
         if (!obsLayer.hasLayer(o.marker)) obsLayer.addLayer(o.marker);
         if (dist === 0) o.marker.bringToFront();
@@ -1016,7 +1193,7 @@
     if (e.key === 'ArrowRight' && t !== 'INPUT') $('next').click();
   });
 
-  // ---------- timeline chart ----------
+  // ---------- timeline chart (bars stacked by species colour) ----------
   var cv = $('chart');
   function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
   function drawChart() {
@@ -1026,15 +1203,22 @@
     var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     var n = end - start + 1, bw = W / n, max = 1, d, w = +$('win').value;
     var hideObs = mode === 'snow';      // snow only: plain timeline, no sightings bars
-    if (!hideObs) for (d = start; d <= end; d++) max = Math.max(max, counts[d] || 0);
-    if (mode !== 'snow') { g.fillStyle = hexA(color, 0.13); g.fillRect((cur - w - start) * bw, 0, (2 * w + 1) * bw, H); }
+    var vis = taxa.filter(function (t) { return t.on; });
+    if (!hideObs) {
+      for (d = start; d <= end; d++) max = Math.max(max, counts[d] || 0);
+      g.fillStyle = 'rgba(128,128,128,.14)'; g.fillRect((cur - w - start) * bw, 0, (2 * w + 1) * bw, H);
+    }
     g.fillStyle = css('--line'); g.fillRect(0, H - 1, W, 1);
+    var scale = (H - 6) / max;
     for (d = hideObs ? end + 1 : start; d <= end; d++) {
-      var c = counts[d] || 0; if (!c) continue;
-      var h = Math.max(2, (c / max) * (H - 6));
-      g.fillStyle = Math.abs(d - cur) <= w ? color : css('--muted');
-      g.globalAlpha = Math.abs(d - cur) <= w ? 1 : 0.45;
-      g.fillRect((d - start) * bw, H - 1 - h, Math.max(1, bw - 0.6), h);
+      if (!counts[d]) continue;
+      var x = (d - start) * bw, y = H - 1;
+      g.globalAlpha = Math.abs(d - cur) <= w ? 1 : 0.35;
+      vis.forEach(function (t) {
+        var k = t.counts[d]; if (!k) return;
+        var h = Math.max(1, k * scale);
+        g.fillStyle = t.color; g.fillRect(x, y - h, Math.max(1, bw - 0.6), h); y -= h;
+      });
     }
     g.globalAlpha = 1;
     g.fillStyle = css('--fg'); g.fillRect((cur - start + 0.5) * bw - 1, 0, 2, H);
@@ -1059,12 +1243,11 @@
   $('closePanel').addEventListener('click', function () { togglePanel(false); });
   $('share').addEventListener('click', async function () {
     writeHash();
-    try { await navigator.clipboard.writeText(location.href); setStatus('Link copied — it reopens this species, dates, day, layer and map view.'); }
+    try { await navigator.clipboard.writeText(location.href); setStatus('Link copied — it reopens these species and colours, the dates, day, layer and map view.'); }
     catch (e) { setStatus('Copy this link: ' + location.href); }
   });
 
   // ---------- show: snow + sightings / snow only / sightings only ----------
-  var obsLoaded = false;
   function setMode(m) {
     mode = m;
     document.querySelectorAll('#mode button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-m') === m ? 'true' : 'false'); });
@@ -1073,9 +1256,9 @@
     $('snowSection').style.opacity = m === 'obs' ? '.5' : '';
     $('obsSection').style.opacity = m === 'snow' ? '.5' : '';
     clearTiles(); preloaded = {}; syncTiles();
-    savePrefs(); writeHash(); checkArea(); update();
+    renderLegend(); savePrefs(); writeHash(); checkArea(); update();
     // sightings were never fetched (page opened in snow-only mode): fetch them now
-    if (m !== 'snow' && !obsLoaded && !loading) loadObs();
+    if (m !== 'snow' && !query && !loading) loadAll();
   }
   $('mode').addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('button[data-m]'); if (b && b.getAttribute('data-m') !== mode) setMode(b.getAttribute('data-m'));
@@ -1083,12 +1266,14 @@
   $('layer').addEventListener('change', function () { if (mode === 'obs') setMode('both'); });
 
   // ---------- start ----------
-  applyColor();
-  setTaxon(taxon);
+  renderTaxa();
   $('slider').max = end - start;
   setMode(mode);         // draws the tiles, and loads sightings unless the page opens in snow-only mode
-  if (taxon.id && !taxon.name) {   // shared link with only a taxon id: look up its name for display
-    inat('taxa/' + taxon.id, {}).then(function (j) { if (j && j.results && j.results[0]) setTaxon(taxonFromApi(j.results[0])); }).catch(function () {});
+  var unnamed = taxa.filter(function (t) { return t.id && !t.name; });
+  if (unnamed.length) {  // shared link with only taxon ids: look up their names in one request
+    inat('taxa/' + unnamed.map(function (t) { return t.id; }).join(','), {}).then(function (j) {
+      ((j && j.results) || []).forEach(function (r) { taxa.forEach(function (t) { if (t.id === r.id) fillTaxon(t, taxonFromApi(r)); }); });
+    }).catch(function () {});
   }
 })();
 </script>
