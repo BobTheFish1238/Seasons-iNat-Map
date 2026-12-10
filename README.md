@@ -19,9 +19,15 @@ Open `snow-inat-map.html` in a browser. There is no build step, server or API ke
   the keyboard (<kbd>Space</kbd> plays/pauses, <kbd>←</kbd>/<kbd>→</kbd> step a day).
 - **Time window.** Sightings within ±8 days of the current date are shown by default (adjustable
   0–30). Today's sightings are drawn larger, and others can fade with distance in time.
-- **Custom colour** for the observation dots (presets or any colour), plus dot size.
+- **Custom colour** for the observation dots: presets, or any colour from hue / saturation / lightness
+  sliders or a hex code (built in, so it works the same on Android, iOS and desktop), plus dot size.
 - **Filters:** date range with quick presets, quality grade (all / verifiable / research grade) and
-  "only the area currently on the map".
+  "only the area currently on the map" (on by default). The area loaded reaches 10% past the edges of
+  the view; move outside it and a **Search this area** button appears.
+- **Saved observations.** Finished loads are kept in your browser (IndexedDB), so repeating a search —
+  or searching a smaller area inside one already loaded — does not go back to iNaturalist. Saved copies
+  expire after 6 hours when the dates reach into the last 30 days and after 7 days for older ranges.
+  **Refresh from iNaturalist** forces a fresh download and **Clear saved observations** deletes them.
 - **Source links.** Each popup links to the observation on iNaturalist. The panel links to the same
   search on iNaturalist, to NOHRSC's National Snow Analysis for the current day, and to the full NOHRSC
   image (with legend) for the selected raster.
@@ -45,7 +51,8 @@ https://www.nohrsc.noaa.gov/snow_model/GE/<YYYYMMDD>/<product>/<product>_<YYYYMM
 
 Each tile is 4.2667° square on a 7 × 15 grid covering the lower 48 states (~1 km model grid, valid
 05 UTC). Only the tiles in view are requested, and the next two days are preloaded during playback.
-Pixels with a zero value are transparent. The legend for each raster is on NOHRSC's full national
+Pixels with a zero value are transparent. The page does not store tiles itself: a past day's tiles never
+change, and the browser's own HTTP cache already keeps the ones it has shown. The legend for each raster is on NOHRSC's full national
 image, linked from the panel.
 
 | Product code | Raster |
@@ -73,7 +80,8 @@ Observations are read from `https://api.inaturalist.org/v1/observations`, and sp
 - **Fewer, larger requests:** `per_page=200`, the maximum.
 - **No deep paging:** results are sorted with `order_by=id&order=asc` and paged with `id_above`, and
   loading stops at 10,000 observations. For more, the page points you to an iNaturalist export.
-- **No repeat requests:** responses are cached for the session; species search is debounced and drops
+- **No repeat requests:** completed result sets are saved in the browser with an expiry (see
+  *Saved observations*), individual responses are cached for the session; species search is debounced and drops
   superseded queries before they are sent; the default species' id is taken from the first page of
   results instead of an extra lookup.
 - **Smaller queries:** an optional map-area filter (`swlat`/`swlng`/`nelat`/`nelng`) and quality
