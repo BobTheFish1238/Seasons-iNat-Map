@@ -1,41 +1,58 @@
 # Seasons iNat Map
 
-An interactive, single-page map that plays snowpack and spring arrival day by day — NOAA snow rasters and
-the USA National Phenology Network's Spring Index, on their own or together — and overlays
-[iNaturalist](https://www.inaturalist.org/) observations of any species you choose. Use it to see how
-sightings line up with snowmelt and with the arrival of spring — for example, spring king boletes
-(*Boletus rex-veris*) fruiting along the retreating snow line as spring warmth moves uphill.
+An interactive, single-page map that plays the seasons day by day — NOAA snow rasters and the USA National
+Phenology Network's Spring Index, growing degree days, weather and satellite green-up maps, on their own or
+together — and overlays [iNaturalist](https://www.inaturalist.org/) observations of any species you choose. Use it to
+see how sightings line up with snowmelt and the arrival of spring — for example, spring king boletes
+(*Boletus rex-veris*) fruiting along the retreating snow line as spring moves uphill — and, with sightings
+from every year, when a species usually turns up.
 
-Open `snow-inat-map.html` in a browser. There is no build step, server or API key. (The file keeps its
-original name so existing links keep working.)
+Open `seasons-inat-map.html` in a browser. There is no build step, server or API key. (The old
+`snow-inat-map.html` forwards to it, keeping any shared view in the link.)
 
 ## Features
 
 - **Show what you need:** *Maps + sightings*, *Maps only* (no observations are drawn, and none are
-  downloaded if the page opens this way) or *Sightings only* (no snow or spring maps).
+  downloaded if the page opens this way) or *Sightings only* (no snow or season maps).
 - **Several species at once.** Search iNaturalist's taxonomy (species, genus, family…) by common or
   scientific name and add up to 8 to the list. Each gets its own colour (change it with the colour dot
   next to its name), and can be hidden or removed. The default is *Boletus rex-veris*, the spring king
   bolete. When a group and one of its members are both listed (say *Morchella* and *Morchella
   esculenta*), each sighting is drawn once, in the more specific one's colour. A key appears on the map
   when two or more species are visible, and the timeline's bars are stacked by species colour.
-- **Snow and spring layers at the same time**, each with its own on/off choice and opacity. Spring is
-  drawn under snow, so the snow line stays visible.
+- **A snow layer and a season layer at the same time**, each with its own on/off choice and opacity. The
+  season layer is drawn under snow, so the snow line stays visible.
 - **11 snow rasters** from NOAA NOHRSC: snow depth, snow water equivalent (SWE), snow cover, snowpack
   density, average snowpack temperature, 24-hour SWE change, snowmelt, snowfall precipitation, non-snow
   precipitation, surface sublimation and blowing-snow sublimation.
-- **Every Spring Index layer** from USA-NPN: first leaf, first bloom and late bloom as they spread up to the
-  current day; days early or late against the 30-year average; the 30-year average itself; and the return
-  interval (how unusual a year was). Choose the plant model (the Spring Index, or lilac, Arnold Red or
-  Zabelii honeysuckle alone) and the data (best for each date, NCEP daily or yearly, PRISM yearly from 1981,
-  BEST yearly from 1880). Alaska maps are used when the map is centred on Alaska. Press play to watch spring
-  move north and uphill.
+- **Every layer in USA-NPN's request builder**, grouped in one menu with a one-line explanation of the
+  chosen layer:
+  - *Spring Index:* first leaf, first bloom and late bloom as they spread up to the current day; days
+    early or late against the 30-year average; the 30-year average (2.5 km and 4 km), which also spreads as
+    you play; and the return interval (how unusual a year was). Choose the plant model (the Spring Index, or
+    lilac, Arnold Red or Zabelii honeysuckle alone) and the data (automatic, NCEP daily or yearly, PRISM
+    yearly from 1981, BEST yearly from 1880).
+  - *Growing degree days* (warmth built up since January 1) at base 32 °F and 50 °F, compared with the
+    30-year average, and the 30-year average for each day of the year.
+  - *Daily weather:* high and low temperature, precipitation.
+  - *Satellite green-up and green-down* (MODIS, 2001–2017): typical date, year-to-year variation and trend,
+    and season greenness. These are fixed maps.
+  - *Pheno forecast:* buffelgrass green-up (Arizona).
+
+  Alaska versions are used automatically when the map is centred on Alaska. When a layer has no map for the
+  current day, the key on the map says why and what range it covers.
 - **Suggested layers** are marked ★: for the spring king bolete, snow depth (the retreating snow line) with
-  first leaf underneath (where spring warmth has arrived).
+  first bloom underneath (where spring has properly arrived).
 - **Timeline playback.** Play, pause, step a day at a time, drag across the per-day histogram, or use
   the keyboard (<kbd>Space</kbd> plays/pauses, <kbd>←</kbd>/<kbd>→</kbd> step a day).
 - **Time window.** Sightings within ±8 days of the current date are shown by default (adjustable
   0–30). Today's sightings are drawn larger, and others can fade with distance in time.
+- **Every year, same time of year.** Set *Years* to *Every year* and the page loads sightings from all years
+  in the months of your date range, then matches them to the timeline by day of year: on Apr 15 you see what
+  has been found around Apr 15 in any year, and the histogram shows when the species usually appears.
+- **All at once.** Show every loaded sighting regardless of the slider, as dots, or as iNaturalist's own
+  *points*, *grid* or *heatmap* map tiles. The tiles have no download limit (they cover every matching
+  sighting, not just the ones loaded), but cannot be clicked for details.
 - **Custom colours:** pick from presets, or any colour from hue / saturation / lightness sliders or a hex
   code (built in, so it works the same on Android, iOS and desktop).
 - **Filters:** date range with quick presets, quality grade (all / verifiable / research grade) and
@@ -51,14 +68,15 @@ original name so existing links keep working.)
   image (with legend) for the selected raster.
 - **Shareable links.** The address bar keeps the species and their colours, dates, current day, raster, quality filter and
   map view and what is shown, so *Copy link to this view* reopens exactly what you see.
-- **Large datasets.** Load an iNaturalist export (`.zip` or `.csv`) when you need more than 10,000
-  observations.
+- **Large datasets.** Load an iNaturalist export (`.zip` or `.csv`) when you need more than 20,000
+  observations of a species.
 - **More map, less chrome:** compact timeline, zoom and scale tucked bottom-right above the timeline, map
-  keys in the top-right corner, a small status pill at the top, and a panel you can hide on wide screens.
-- Base maps: topographic, OpenStreetMap, satellite, light and dark. Works on phones (the controls
-  become a bottom sheet you can drag down by its handle or close by tapping the map) and follows the
-  system light/dark theme. Display preferences are remembered
-  in your browser.
+  keys in the top-right corner, a small status pill at the top, panel sections that collapse (and stay the
+  way you left them), and a panel you can hide on wide screens.
+- Base maps: topographic, OpenStreetMap, satellite, light and dark. Works on phones: the controls become a
+  bottom sheet that you resize by dragging its handle (it stays at the height you leave it), and that closes
+  when dragged to the bottom or when you tap the map. Follows the system light/dark theme. Display
+  preferences are remembered in your browser.
 
 ## Data sources
 
@@ -90,40 +108,60 @@ image, linked from the panel.
 | `nsm_surface_sub_24hr` | Surface sublimation, 24 h |
 | `nsm_blowing_snow_sub_24hr` | Blowing-snow sublimation, 24 h |
 
-### USA-NPN Spring Index
+### USA-NPN phenology maps
 
-Spring Index (SI-x) maps come from the USA National Phenology Network's GeoServer WMS,
-`https://geoserver.usanpn.org/geoserver/wms` (see NPN's
-[request builder](https://data.usanpn.org/geoserver-request-builder/)). The page asks for one `GetMap` image per
+Season layers come from the USA National Phenology Network's GeoServer WMS,
+`https://geoserver.usanpn.org/geoserver/wms` — every layer listed in NPN's
+[request builder](https://data.usanpn.org/geoserver-request-builder/). The page asks for one `GetMap` image per
 day covering the view plus a 10% margin (EPSG:3857, at most 2048 px a side), preloads the next two days during
-playback, and swaps each image in only once it has loaded, so playback does not flash blank.
+playback, and swaps each image in only once it has loaded, so playback does not flash blank. Up to 240 loaded
+images are kept in memory, so going back over days already seen needs no new request; between visits the
+browser's own HTTP cache applies.
 
-`{plant}` is `average` (the Spring Index, the mean of the three plant models), `lilac`, `arnoldred` or `zabelli`;
-`{ev}` is `leaf` or `bloom`. Year ranges are worked out from today's date.
+The date ranges are those the server listed in December 2026; they are set at the top of the season-layer
+code (`SIX_RANGE` and `SEASON`) and need updating when NPN publishes new years. Several current-year layers
+have not been updated by NPN: the lilac and honeysuckle daily Spring Index maps end on 2025-07-06, the Alaska
+daily maps on 2025-06-12, and the daily temperature maps in January 2026.
 
-| Layer | Data choice | Layers (`si-x:` workspace) | Dates |
+**Spring Index** (`si-x:`). `{plant}` is `average` (the Spring Index, the mean of the three plant models),
+`lilac`, `arnoldred` or `zabelli`; `{ev}` is `leaf` or `bloom`.
+
+| Layer | Data choice | Layers | Dates |
 |---|---|---|---|
-| First leaf / first bloom — date reached | NCEP daily | `{plant}_{ev}_ncep`, `TIME=YYYY-MM-DD` | this year |
-| | NCEP yearly | `{plant}_{ev}_ncep_historic`, `TIME=YYYY` | 2016 to two years ago |
-| | PRISM yearly | `{plant}_{ev}_prism` | 1981 to last year |
+| First leaf / first bloom — date reached | NCEP daily | `{plant}_{ev}_ncep`, `TIME=YYYY-MM-DD` | 2026 (Spring Index), 2025 (single plants) |
+| | NCEP yearly | `{plant}_{ev}_ncep_historic`, `TIME=YYYY` | 2016–2024 |
+| | PRISM yearly | `{plant}_{ev}_prism` | 1981–2025 |
 | | BEST yearly | `average_{ev}_best` (Spring Index only) | 1880–2021 |
-| | Alaska | `{plant}_{ev}_ncep_alaska` (daily), `{plant}_{ev}_ncep_alaska_historic` (yearly) | from 2017 |
-| Late bloom — date reached | | `six_late_bloom_prism` (daily) | this year |
-| Days early or late | NCEP daily / NCEP yearly / PRISM yearly | `{ev}_anomaly`, `{ev}_anomaly_historic`, `{ev}_anomaly_prism` | this year / 2016– / 1981– (to two years ago) |
-| Late bloom — days early or late | | `six_late_bloom_anomaly_prism` (daily) | this year |
-| 30-year average | | `30yr_avg_six_{ev}` | — |
-| Return interval | | `{ev}_return_interval` (yearly, NPN's own style and legend) | 2020 to last year |
+| | Alaska | `{plant}_{ev}_ncep_alaska` (daily), `{plant}_{ev}_ncep_alaska_historic` (yearly) | 2017–2025 / 2017–2024 |
+| Late bloom — date reached | | `six_late_bloom_prism` (daily) | 2026 |
+| Days early or late | NCEP daily / NCEP yearly / PRISM yearly | `{ev}_anomaly`, `{ev}_anomaly_historic`, `{ev}_anomaly_prism` | 2026 / 2016–2024 / 1981–2024 |
+| Late bloom — days early or late | | `six_late_bloom_anomaly_prism` (daily) | 2026 |
+| 30-year average | | `30yr_avg_six_{ev}` (2.5 km), `30yr_avg_4k_{ev}` (4 km) | — |
+| Return interval | | `{ev}_return_interval` (NPN's own style and legend) | 2020–2025; other years show the nearest year, with a note |
 
-*Best for each date* uses NCEP daily for this year, PRISM yearly for 1981 to last year and BEST before 1981
-(Alaska: NCEP daily). Test and provisional layers on the server (such as `late_bloom_2025` or
-`average_leaf_prism_2015`) are left out.
+*Automatic* uses the NCEP daily map when there is one for the date, then PRISM yearly, NCEP yearly, and BEST
+before 1981 (Alaska: NCEP daily, then NCEP yearly). Test and provisional layers on the server (such as
+`late_bloom_2025` or `average_leaf_prism_2015`) are left out.
 
 The date-reached layers hold the day of year each place reached the index. The page draws them with its own
 style, sent as `SLD_BODY`: half-month colour bins, transparent after the current day. That turns each single-year
 map into a day-by-day spread and gives every year one key. Anomalies are that year's date minus the 30-year
 average, so negative is early; they are drawn orange for early and purple for late, as on NPN's own maps. If the
 server refuses `SLD_BODY`, the page switches to NPN's own styles and legend images (single-year maps are then
-not cut at the current day). Days after today and years with no published map show a note in the map key.
+not cut at the current day).
+
+**Other layers** use NPN's own styles, with NPN's legend image in the map key.
+
+| Menu entry | Layer | Dates |
+|---|---|---|
+| Growing degree days, base 32 °F / 50 °F | `gdd:agdd`, `gdd:agdd_50f` (Alaska: `gdd:agdd_alaska`, `gdd:agdd_alaska_50f`) | 2016 to yesterday (Alaska 2017 – 2026-01-10) |
+| … vs average | `gdd:agdd_anomaly`, `gdd:agdd_anomaly_50f` | 2016 to yesterday |
+| … 30-year average | `gdd:30yr_avg_agdd`, `gdd:30yr_avg_agdd_50f`, with `ELEVATION` = day of year | — |
+| High / low temperature | `climate:tmax`, `climate:tmin` (Alaska: `climate:tmax_alaska`, `climate:tmin_alaska`) | 2015 – Jan 2026 (Alaska from 2017) |
+| Precipitation | `climate:prism_ppt` | 2018-01-01 – 2025-09-30 |
+| Green-up / green-down date: median, variation, trend | `inca:midgup_{median,mad,tsslope}_nad83_02deg`, `inca:midgdown_…` | 2001–2017, fixed |
+| Season greenness: median, variation, trend | `inca:EVIarea_Median_NAD83_02deg`, `inca:eviarea_mad_nad83_02deg`, `inca:eviarea_tsslope_nad83_02deg` | 2001–2017, fixed |
+| Buffelgrass green-up (Arizona) | `precipitation:buffelgrass_prism` | 2019 – 2025 |
 
 ### iNaturalist API
 
@@ -134,8 +172,14 @@ Observations are read from `https://api.inaturalist.org/v1/observations`, and sp
 - **Rate limit:** requests go through a single queue, one at a time and at most one per second, with
   exponential back-off on HTTP 429 and 5xx responses.
 - **Fewer, larger requests:** `per_page=200`, the maximum.
-- **No deep paging:** results are sorted with `order_by=id&order=asc` and paged with `id_above`, and
-  loading stops at 10,000 observations. For more, the page points you to an iNaturalist export.
+- **No deep paging:** results are sorted with `order_by=id&order=asc` and paged with `id_above` (the
+  method iNaturalist recommends for going past 10,000 results), and loading stops at 20,000 observations per
+  species (100 requests). For more, use *All at once → iNaturalist points* to see them, or an iNaturalist
+  export to load them.
+- **Map tiles for big views:** *iNaturalist points / grid / heatmap* use `/v1/points`, `/v1/grid` and
+  `/v1/heatmap` tiles with the same filters, one tile layer per species in its colour.
+- **Every year:** the *Every year* option sends `month=` (the months the date range covers) instead of
+  `d1`/`d2`; those results are saved for 24 hours.
 - **No repeat requests:** completed result sets are saved in the browser with an expiry (see
   *Saved observations*), individual responses are cached for the session; species search is debounced and drops
   superseded queries before they are sent; the default species' id is taken from the first page of
@@ -155,7 +199,7 @@ Locations that iNaturalist obscures (threatened taxa or observer privacy) are on
 ## Loading an iNaturalist export
 
 1. Sign in at inaturalist.org (exports need an account).
-2. Open the export page from **Need more than 10,000 observations?** in the panel — it opens with your
+2. Open the export page from **Need more than 20,000 observations?** in the panel — it opens with your
    species and dates filled in.
 3. Include at least `id`, `observed_on`, `latitude`, `longitude`. Optional: `url`, `image_url`,
    `place_guess`, `scientific_name`, `common_name`, `user_login`, `coordinates_obscured`.
@@ -169,7 +213,7 @@ Open the HTML file directly, or serve the folder:
 
 ```sh
 python3 -m http.server 8000
-# then visit http://localhost:8000/snow-inat-map.html
+# then visit http://localhost:8000/seasons-inat-map.html
 ```
 
 Leaflet 1.9.4 and JSZip 3.10.1 load from cdnjs. Base map tiles come from OpenTopoMap,
@@ -178,7 +222,7 @@ OpenStreetMap, Esri and CARTO.
 ## Credits
 
 - Snow data: [NOAA National Operational Hydrologic Remote Sensing Center (NOHRSC)](https://www.nohrsc.noaa.gov/)
-- Spring Index: [USA National Phenology Network](https://www.usanpn.org/data/spring_indices) (USA-NPN)
+- Spring Index, growing degree days, weather and green-up maps: [USA National Phenology Network](https://www.usanpn.org/data/maps) (USA-NPN)
 - Observations: [iNaturalist](https://www.inaturalist.org/) and its contributors; photos remain under
   their owners' licenses
 - Mapping: [Leaflet](https://leafletjs.com/)

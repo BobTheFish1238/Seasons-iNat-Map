@@ -1,0 +1,1883 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Seasons iNat Map</title>
+<meta name="description" content="Play snowpack and spring arrival day by day — NOAA snow and USA-NPN Spring Index maps — alongside iNaturalist sightings of any species.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>
+  :root {
+    --bg: #eef2f5; --card: rgba(255,255,255,.96); --solid: #ffffff; --fg: #142027; --muted: #5b6b75; --line: #dbe3e8;
+    --soft: #f3f6f8; --accent: #1d6fd8; --accent-fg: #fff; --danger: #c0392b; --ok: #1f8a4c;
+    --shadow: 0 6px 24px rgba(16,32,48,.14), 0 1px 3px rgba(16,32,48,.08);
+    --radius: 14px; --obs: #e8590c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0e1418; --card: rgba(24,32,38,.96); --solid: #182026; --fg: #e6edf1; --muted: #93a3ad; --line: #2b3840;
+      --soft: #111a1f; --accent: #5ea2ff; --accent-fg: #06121f; --danger: #ff7b6b; --ok: #4cc27f;
+      --shadow: 0 6px 24px rgba(0,0,0,.45); color-scheme: dark; }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--fg); font: 14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+  a { color: var(--accent); }
+  #map { position: fixed; inset: 0; background: #aab6bd; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); backdrop-filter: blur(6px); }
+
+  /* ---------- side panel ---------- */
+  #panel { position: fixed; z-index: 1000; top: 10px; left: 10px; bottom: 10px; width: 326px; display: flex; flex-direction: column; overflow: hidden; transition: transform .22s ease; }
+  body.panel-closed #panel { transform: translateX(calc(-100% - 20px)); }
+  .brand { display: flex; gap: 10px; align-items: center; padding: 10px 10px 10px 14px; border-bottom: 1px solid var(--line); }
+  #sheetHandle { display: none; }
+  #backdrop { position: fixed; inset: 0; z-index: 1040; background: rgba(8,16,24,.28); }
+  .brand svg { flex: none; }
+  .brand h1 { font-size: 17px; margin: 0; letter-spacing: -.01em; }
+  .brand p { margin: 0; color: var(--muted); font-size: 12px; }
+  .brand .grow { flex: 1; min-width: 0; }
+  .scroll { overflow-y: auto; padding: 2px 14px 14px; flex: 1; overscroll-behavior: contain; }
+  section { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  section:last-of-type { border-bottom: 0; }
+  h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 8px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+  h2 a { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 12px; }
+  .field { display: grid; gap: 4px; margin-bottom: 10px; }
+  .field > span, .lbl { font-size: 12px; color: var(--muted); }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .grid2 input, .grid2 select { min-width: 0; }
+  input[type=text], input[type=search], input[type=date], input[type=number], select {
+    width: 100%; background: var(--soft); color: var(--fg); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; font: inherit; min-height: 38px; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button, .btn { background: var(--soft); color: var(--fg); border: 1px solid var(--line); border-radius: 9px; padding: 8px 12px; font: inherit; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; }
+  button:hover, .btn:hover { border-color: var(--muted); }
+  button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; width: 100%; }
+  button.icon { width: 38px; padding: 0; flex: none; }
+  .check { display: flex; gap: 8px; align-items: center; font-size: 13px; margin: 6px 0; cursor: pointer; }
+  .check input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 3px; background: var(--soft); border: 1px solid var(--line); border-radius: 11px; }
+  .seg button { border: 0; background: transparent; min-height: 36px; padding: 4px 6px; font-size: 13px; border-radius: 8px; color: var(--muted); flex-direction: column; gap: 2px; line-height: 1.15; }
+  .seg button[aria-pressed=true] { background: var(--solid); color: var(--fg); font-weight: 600; box-shadow: 0 1px 3px rgba(16,32,48,.18); }
+  .seg svg { flex: none; }
+  .seg.seg2 { grid-template-columns: 1fr 1fr; margin-bottom: 8px; }
+  /* collapsible panel sections */
+  .secT { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 6px; flex: 1; min-height: 26px; cursor: pointer; border-radius: 6px; }
+  .secT:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .secT .chev { flex: none; transition: transform .15s ease; opacity: .8; }
+  .secT #taxaCount { margin-left: auto; }
+  section.closed .secT .chev { transform: rotate(-90deg); }
+  section.closed h2 { margin-bottom: 0; }
+  section.closed { padding: 6px 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 10px; }
+  .chip { font-size: 12px; min-height: 28px; padding: 3px 10px; border-radius: 999px; }
+  .rangeRow { display: flex; gap: 10px; align-items: center; }
+  .rangeRow.op { margin-top: 8px; }
+  .rangeRow .lbl { flex: none; }
+  .rec { margin: 8px 0 0 !important; padding: 7px 9px; background: var(--soft); border: 1px solid var(--line); border-radius: 9px; line-height: 1.4; }
+  .rangeRow output { font-variant-numeric: tabular-nums; font-size: 12px; color: var(--muted); width: 3.2em; text-align: right; }
+
+  /* species search */
+  .search { position: relative; }
+  .search input { padding-left: 34px; }
+  .search svg { position: absolute; left: 10px; top: 11px; color: var(--muted); pointer-events: none; }
+  #results { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 5; background: var(--solid); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); list-style: none; margin: 0; padding: 4px; max-height: 300px; overflow-y: auto; display: none; }
+  #results.show { display: block; }
+  #results li { display: flex; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 7px; cursor: pointer; }
+  #results li[aria-selected=true], #results li:hover { background: var(--soft); }
+  #results li.note { color: var(--muted); cursor: default; font-size: 12px; }
+  .thumb { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; background: var(--line); flex: none; }
+  .tname { min-width: 0; }
+  .tname b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tname i, .tname small { color: var(--muted); font-size: 12px; }
+
+  /* status */
+  #statusBox { margin-top: 10px; font-size: 12px; color: var(--muted); min-height: 1.4em; }
+  #statusBox.err { color: var(--danger); }
+  .progress { height: 4px; background: var(--line); border-radius: 4px; overflow: hidden; margin-top: 8px; display: none; }
+  .progress.show { display: block; }
+  .progress div { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+
+  /* colour */
+  .swatches { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .sw { width: 26px; height: 26px; min-height: 0; border-radius: 50%; padding: 0; border: 2px solid var(--solid); box-shadow: 0 0 0 1px var(--line); }
+  .sw[aria-pressed=true] { box-shadow: 0 0 0 2px var(--fg); }
+  .sw.custom { background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); }
+  /* species list */
+  .taxa { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin-top: 10px; }
+  .tx { display: flex; gap: 8px; align-items: center; padding: 5px 4px 5px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); }
+  .tx.off .thumb, .tx.off .tname { opacity: .45; }
+  .tx .thumb { width: 32px; height: 32px; }
+  .tx .tname { flex: 1; min-width: 0; line-height: 1.3; }
+  .tx .tname a { color: var(--fg); text-decoration: none; }
+  .tx .tname a:hover b { text-decoration: underline; }
+  .tx .tname small { display: block; color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .txColor { width: 24px; height: 24px; min-height: 0; padding: 0; border-radius: 50%; border: 2px solid var(--solid); box-shadow: 0 0 0 1px var(--line); flex: none; }
+  .txColor[aria-expanded=true] { box-shadow: 0 0 0 2px var(--fg); }
+  .tx .icon { width: 32px; min-height: 32px; border: 0; background: transparent; color: var(--muted); }
+  .tx .icon:hover { color: var(--fg); }
+  #colorPop { border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: var(--solid); display: grid; gap: 10px; }
+  .popHead { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); gap: 8px; }
+  .popHead .chip { min-height: 28px; }
+  .taxaLegend { padding: 5px 8px; font-size: 11.5px; display: grid; gap: 2px; max-width: 176px; }
+  .taxaLegend div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .taxaLegend i, .pop .pdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
+  /* spring index key on the map */
+  .sixLegend { padding: 5px 8px 6px; font-size: 11px; width: 188px; display: grid; gap: 3px; }
+  .sixLegend b { font-size: 11.5px; line-height: 1.25; }
+  .sixLegend .bar { display: flex; height: 9px; border-radius: 3px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+  .sixLegend .bar i { flex: 1; }
+  .sixLegend .bar i.off { opacity: .18; }
+  .sixLegend .ticks { display: flex; justify-content: space-between; color: var(--muted); font-size: 10.5px; }
+  .sixLegend .ticks.m { display: grid; grid-template-columns: repeat(12, 1fr); white-space: nowrap; font-size: 10px; }
+  .sixLegend .src { color: var(--muted); line-height: 1.25; font-size: 10.5px; }
+  .sixLegend img { max-width: 100%; display: block; background: #fff; border-radius: 4px; }
+  .sixLegend img { max-height: 170px; object-fit: contain; object-position: left top; }
+  .sixLegend .src.note { color: var(--fg); }
+  @media (max-width: 900px) { .sixLegend { width: 150px; } .sixLegend .src:not(.note) { display: none; } .sixLegend img { max-height: 120px; } .taxaLegend { max-width: 140px; } }
+  .pk-row { display: grid; grid-template-columns: 76px 1fr; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  input.pk { -webkit-appearance: none; appearance: none; height: 16px; border-radius: 8px; border: 1px solid var(--line); margin: 0; }
+  input.pk::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 2px solid #222; box-shadow: 0 1px 3px rgba(0,0,0,.35); cursor: pointer; }
+  input.pk::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 2px solid #222; cursor: pointer; }
+  input.pk::-moz-range-track { background: transparent; }
+  .hexwrap { display: flex; gap: 8px; align-items: center; }
+  .hexwrap i { width: 30px; height: 30px; border-radius: 8px; flex: none; background: var(--pick, var(--obs)); border: 1px solid var(--line); }
+  #pkHex { font-family: ui-monospace, Menlo, monospace; text-transform: lowercase; }
+  #pkHex.bad { border-color: var(--danger); }
+  input[type=color] { width: 34px; height: 30px; border: 1px solid var(--line); border-radius: 8px; padding: 2px; background: var(--soft); cursor: pointer; }
+
+  details.help { font-size: 13px; }
+  details.help summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+  details.help ol { padding-left: 18px; margin: 6px 0; display: grid; gap: 4px; color: var(--muted); }
+  details.help p { color: var(--muted); margin: 6px 0; }
+  code { background: var(--soft); border: 1px solid var(--line); padding: 0 4px; border-radius: 4px; font-size: 12px; }
+  .links { display: grid; gap: 6px; font-size: 13px; }
+  .links a { display: flex; justify-content: space-between; gap: 8px; text-decoration: none; padding: 7px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--soft); color: var(--fg); }
+  .links a:hover { border-color: var(--accent); }
+  .links a span:last-child { color: var(--muted); }
+  .muted { color: var(--muted); font-size: 12px; }
+
+  /* ---------- timeline ---------- */
+  #timeline { position: fixed; z-index: 1000; left: 346px; right: 10px; bottom: 22px; padding: 7px 12px 5px; transition: left .22s ease; }
+  body.panel-closed #timeline { left: 10px; }
+  .tl-top { display: flex; gap: 10px; align-items: center; }
+  #play { width: 38px; height: 38px; border-radius: 50%; padding: 0; background: var(--accent); color: var(--accent-fg); border: 0; flex: none; }
+  .tl-date { min-width: 0; flex: 1; }
+  #date { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; letter-spacing: -.01em; }
+  #count { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .legend { display: flex; gap: 12px; font-size: 12px; color: var(--muted); align-items: center; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--muted); border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.2); }
+  .dot.hollow { background: transparent; border-color: var(--muted); box-shadow: none; }
+  #speed { width: auto; min-height: 32px; padding: 4px 8px; font-size: 12px; }
+  #chartwrap { position: relative; height: 40px; margin-top: 5px; }
+  #timeline .icon { width: 32px; min-height: 32px; }
+  #chart { width: 100%; height: 100%; display: block; cursor: pointer; touch-action: none; }
+  #slider { margin: 2px 0 0; height: 16px; }
+  .tl-axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  /* ---------- toast & mobile toggle ---------- */
+  #searchArea { position: fixed; z-index: 1001; bottom: calc(var(--tl-h, 110px) + 32px); left: calc(50% + 168px); transform: translateX(-50%); border-radius: 999px; font-weight: 600; background: var(--solid); color: var(--accent); padding: 6px 14px; min-height: 34px; font-size: 13px; }
+  body.panel-closed #searchArea { left: 50%; }
+  /* status pill: small, at the very top, above everything, never blocks the map */
+  #toast { position: fixed; z-index: 1200; top: calc(6px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); padding: 4px 12px; font-size: 12px; line-height: 1.35;
+    border-radius: 999px; display: none; max-width: min(460px, calc(100vw - 112px)); text-align: center; pointer-events: none; opacity: .94;
+    overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  #toast:not(.show) { display: none; }
+  #toast.err { color: var(--danger); border-radius: 12px; }
+  #openPanel { position: fixed; z-index: 999; top: 10px; left: 10px; display: none; box-shadow: var(--shadow); background: var(--solid); font-weight: 600; min-height: 36px; padding: 6px 12px; }
+  body.panel-closed #openPanel { display: inline-flex; }
+  /* map controls: compact, zoom and scale bottom-right just above the timeline, keys in the top-right corner */
+  .leaflet-top.leaflet-right .leaflet-control { margin: 8px 8px 0 0; }
+  .leaflet-control-zoom.leaflet-bar { margin: 0 10px calc(var(--tl-h, 110px) + 14px) 0; border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: 9px; overflow: hidden; }
+  .leaflet-control-zoom.leaflet-bar a { width: 30px; height: 30px; line-height: 28px; font-size: 18px; background: var(--solid); color: var(--fg); border-color: var(--line); }
+  .leaflet-control-scale { margin: 0 10px 6px 0 !important; }
+  .leaflet-control-scale-line { font-size: 10px; padding: 0 4px; line-height: 1.4; background: rgba(255,255,255,.75); }
+  .leaflet-container { font: inherit; }
+  .leaflet-popup-content { margin: 12px 14px; font-size: 13px; line-height: 1.45; }
+  .pop { display: grid; gap: 6px; min-width: 190px; }
+  .pop img { width: 100%; max-width: 240px; height: 150px; object-fit: cover; border-radius: 8px; background: #ddd; }
+  .pop .meta { color: #5b6b75; font-size: 12px; }
+  .pop a.go { font-weight: 600; }
+
+  @media (max-width: 900px) {
+    #panel, body.panel-closed #panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; height: var(--sheet-h, 72vh); max-height: 94vh; min-height: 120px; border-radius: 18px 18px 0 0; transform: translateY(105%); transition: transform .25s ease; z-index: 1050; padding-bottom: env(safe-area-inset-bottom); }
+    #panel.open { transform: none; }
+    #panel.dragging { transition: none; }
+    #sheetHandle { display: block; padding: 8px 0 2px; cursor: grab; touch-action: none; }
+    #sheetHandle i { display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto; }
+    .brand { padding-top: 4px; touch-action: none; }
+    #openPanel, body.panel-closed #openPanel { display: inline-flex; top: calc(8px + env(safe-area-inset-top)); left: 8px; width: 40px; height: 40px; padding: 0; border-radius: 50%; }
+    #openLabel { display: none; }
+    #timeline, body.panel-closed #timeline { left: 6px; right: 6px; bottom: calc(18px + env(safe-area-inset-bottom)); padding: 6px 8px 4px; }
+    .leaflet-control-zoom { display: none; }
+    #date { font-size: 16px; overflow: hidden; text-overflow: ellipsis; }
+    /* on phones the count gets its own full-width line instead of being cut off */
+    .tl-top { flex-wrap: wrap; row-gap: 4px; gap: 6px; }
+    #play { width: 40px; height: 40px; }
+    #prev, #next { width: 34px; min-height: 34px; }
+    #speed { padding: 4px 4px; }
+    .tl-date { display: contents; }
+    #date { flex: 1; min-width: 0; }
+    #count { order: 10; flex-basis: 100%; white-space: normal; padding-left: 2px; }
+    #chartwrap { margin-top: 3px; height: 34px; }
+    .legend { display: none; }
+    #searchArea, body.panel-closed #searchArea { left: 50%; bottom: calc(var(--tl-h, 100px) + 26px + env(safe-area-inset-bottom)); }
+    .leaflet-control-scale { display: none; }
+    .leaflet-control-attribution { white-space: nowrap; overflow-x: auto; max-width: 100vw; font-size: 10px; }
+  }
+  @media (max-width: 340px) { #date { font-size: 14px; } #speed { display: none; } }
+</style>
+</head>
+<body>
+<div id="map" role="application" aria-label="Map"></div>
+
+<button id="openPanel" type="button" aria-controls="panel">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+  <span id="openLabel">Species &amp; layers</span>
+</button>
+
+<div id="backdrop" hidden></div>
+<aside id="panel" class="card" aria-label="Controls">
+  <div id="sheetHandle" aria-hidden="true"><i></i></div>
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#1d6fd8"/><path d="M17 6v22M7.5 11.5l19 11M26.5 11.5l-19 11" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="25" cy="25" r="5" fill="#e8590c" stroke="#fff" stroke-width="2"/></svg>
+    <div class="grow">
+      <h1>Seasons iNat Map</h1>
+      <p>Snowmelt &amp; spring arrival × iNaturalist sightings, day by day</p>
+    </div>
+    <button id="closePanel" class="icon" type="button" aria-label="Hide panel" title="Hide panel">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+
+  <div class="scroll">
+    <section data-sec="show">
+      <h2>Show</h2>
+      <div class="seg" id="mode" role="group" aria-label="What to show on the map">
+        <button type="button" data-m="both" aria-pressed="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 4l9 4.5-9 4.5-9-4.5z"/><path d="M3 13l9 4.5 9-4.5"/><circle cx="18" cy="18" r="3.2" fill="var(--obs)" stroke="var(--solid)"/></svg>
+          Maps + sightings</button>
+        <button type="button" data-m="snow" aria-pressed="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 4l9 4.5-9 4.5-9-4.5z"/><path d="M3 13l9 4.5 9-4.5"/></svg>
+          Maps only</button>
+        <button type="button" data-m="obs" aria-pressed="false">
+          <svg width="18" height="18" viewBox="0 0 24 24"><circle cx="8" cy="9" r="3.3" fill="var(--obs)"/><circle cx="16" cy="7" r="2.6" fill="var(--obs)"/><circle cx="14" cy="16" r="3.6" fill="var(--obs)"/></svg>
+          Sightings only</button>
+      </div>
+    </section>
+
+    <section data-sec="species">
+      <h2>Species <span id="taxaCount" class="muted"></span></h2>
+      <div class="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="taxonSearch" type="search" placeholder="Add a species, e.g. morel, Pinus…" autocomplete="off"
+          role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list" aria-label="Add a species">
+        <ul id="results" role="listbox"></ul>
+      </div>
+      <div id="taxaList" class="taxa" role="list"></div>
+      <p id="taxaEmpty" class="muted" hidden style="margin:8px 0 0">No species yet — search above to add one.</p>
+      <div id="popHome" hidden>
+        <div id="colorPop">
+          <div class="popHead"><span id="popTitle">Colour</span><button id="popDone" class="chip" type="button">Done</button></div>
+          <div class="swatches" id="swatches"></div>
+          <div class="pk-row"><span>Hue</span><input id="pkH" class="pk" type="range" min="0" max="359" aria-label="Hue"></div>
+          <div class="pk-row"><span>Saturation</span><input id="pkS" class="pk" type="range" min="0" max="100" aria-label="Saturation"></div>
+          <div class="pk-row"><span>Lightness</span><input id="pkL" class="pk" type="range" min="5" max="95" aria-label="Lightness"></div>
+          <div class="pk-row"><span>Hex</span><div class="hexwrap"><i id="pkPrev"></i><input id="pkHex" type="text" maxlength="7" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Hex colour code"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="obsSection" data-sec="obs">
+      <h2>Observations</h2>
+      <div class="seg seg2" id="obsShow" role="group" aria-label="Which sightings to draw">
+        <button type="button" data-v="day" aria-pressed="true">Around the current day</button>
+        <button type="button" data-v="all" aria-pressed="false">All at once</button>
+      </div>
+      <div class="field" id="winField"><span>Days either side of the current day</span>
+        <div class="rangeRow"><input id="win" type="range" min="0" max="30" value="8" aria-label="Days either side of the current day"><output id="winOut">±8 d</output></div></div>
+      <label class="field" id="drawField" hidden><span>Draw as</span>
+        <select id="drawAs">
+          <option value="dots">Dots — loaded sightings, tap for details</option>
+          <option value="points">iNaturalist points — no download limit</option>
+          <option value="grid">iNaturalist grid — counts per cell</option>
+          <option value="heatmap">iNaturalist heatmap</option>
+        </select></label>
+      <div class="field" id="dotField"><span>Dot size</span>
+        <div class="rangeRow"><input id="dotSize" type="range" min="2" max="12" value="5" aria-label="Dot size"><output id="dotOut">5</output></div></div>
+      <label class="check" id="fadeField"><input id="fade" type="checkbox" checked> Fade sightings further from the current day</label>
+      <label class="check" id="obscField"><input id="showObscured" type="checkbox" checked> Show obscured locations (hollow dots)</label>
+    </section>
+
+    <section data-sec="dates">
+      <h2>Dates &amp; filters</h2>
+      <div class="grid2">
+        <label class="field"><span>From</span><input id="d1" type="date" value="2026-03-01"></label>
+        <label class="field"><span>To</span><input id="d2" type="date" value="2026-07-31"></label>
+      </div>
+      <div class="chips" id="presets">
+        <button class="chip" type="button" data-p="30">Last 30 days</button>
+        <button class="chip" type="button" data-p="90">Last 90 days</button>
+        <button class="chip" type="button" data-p="year">This year</button>
+        <button class="chip" type="button" data-p="lastyear">Last year</button>
+      </div>
+      <label class="field"><span>Years</span>
+        <select id="years">
+          <option value="range">Only these dates</option>
+          <option value="all">Every year — same time of year</option>
+        </select></label>
+      <p class="muted" id="yearsNote" hidden style="margin:-2px 0 8px">Loads sightings from every year in these months and lines them up by date, so on Apr 15 you see what has been found around Apr 15 in any year.</p>
+      <label class="field"><span>Quality</span>
+        <select id="quality">
+          <option value="any">All observations</option>
+          <option value="verifiable">Verifiable only</option>
+          <option value="research">Research grade only</option>
+        </select></label>
+      <label class="check"><input id="inView" type="checkbox" checked> Only the area currently on the map</label>
+      <button id="load" class="primary" type="button">Load observations</button>
+      <div class="progress" id="progress"><div></div></div>
+      <div id="statusBox" role="status" aria-live="polite"></div>
+      <button id="refresh" class="chip" type="button" hidden style="margin-top:6px">Refresh from iNaturalist</button>
+    </section>
+
+    <section id="snowSection" data-sec="snow">
+      <h2>Snow layer <a id="nohrscLink" href="#" target="_blank" rel="noopener">Legend &amp; source ↗</a></h2>
+      <select id="layer" aria-label="Snow layer">
+        <option value="off">Off</option>
+        <option value="nsm_depth" selected>Snow depth ★</option>
+        <option value="nsm_swe">Snow water equivalent</option>
+        <option value="nsm_sc">Snow cover</option>
+        <option value="nsm_density">Snowpack density</option>
+        <option value="nsm_ave_temp_24hr">Average snowpack temperature</option>
+        <option value="nsm_swe_change_24hr">SWE change (24 h)</option>
+        <option value="nsm_melt_24hr">Snowmelt (24 h)</option>
+        <option value="ruc_snow_precip_24hr">Snowfall precipitation (24 h)</option>
+        <option value="ruc_nonsnow_precip_24hr">Non-snow precipitation (24 h)</option>
+        <option value="nsm_surface_sub_24hr">Surface sublimation (24 h)</option>
+        <option value="nsm_blowing_snow_sub_24hr">Blowing-snow sublimation (24 h)</option>
+      </select>
+      <div class="rangeRow op"><span class="lbl">Opacity</span><input id="snowOp" type="range" min="0" max="100" value="80" aria-label="Snow layer opacity"><output id="snowOpOut">80%</output></div>
+      <p class="muted" style="margin:6px 0 0">NOAA NOHRSC model, lower 48, ~1 km, daily at 05 UTC. Transparent where the value is zero.</p>
+    </section>
+
+    <section id="springSection" data-sec="season">
+      <h2>Season layer <a href="https://www.usanpn.org/data/maps" target="_blank" rel="noopener">USA-NPN ↗</a></h2>
+      <select id="spring" aria-label="Season layer">
+        <option value="off" selected>Off</option>
+        <optgroup label="Spring arrival — spreads as you play">
+          <option value="bloom">First bloom ★</option>
+          <option value="leaf">First leaf</option>
+          <option value="late">Late bloom (current year)</option>
+        </optgroup>
+        <optgroup label="Spring — days early or late">
+          <option value="leaf_anom">First leaf vs average</option>
+          <option value="bloom_anom">First bloom vs average</option>
+          <option value="late_anom">Late bloom vs average (current year)</option>
+        </optgroup>
+        <optgroup label="Spring — 30-year average, spreads as you play">
+          <option value="bloom_30yr">First bloom, normal</option>
+          <option value="leaf_30yr">First leaf, normal</option>
+          <option value="bloom_30yr4k">First bloom, normal (4 km)</option>
+          <option value="leaf_30yr4k">First leaf, normal (4 km)</option>
+        </optgroup>
+        <optgroup label="Spring — how unusual the year was">
+          <option value="bloom_ri">First bloom return interval</option>
+          <option value="leaf_ri">First leaf return interval</option>
+        </optgroup>
+        <optgroup label="Warmth built up since Jan 1 (growing degree days)">
+          <option value="gdd32">Base 32 °F</option>
+          <option value="gdd50">Base 50 °F</option>
+          <option value="gdd32_anom">Base 32 °F vs average</option>
+          <option value="gdd50_anom">Base 50 °F vs average</option>
+          <option value="gdd32_30yr">Base 32 °F, 30-year average</option>
+          <option value="gdd50_30yr">Base 50 °F, 30-year average</option>
+        </optgroup>
+        <optgroup label="Daily weather">
+          <option value="tmax">High temperature</option>
+          <option value="tmin">Low temperature</option>
+          <option value="ppt">Precipitation</option>
+        </optgroup>
+        <optgroup label="Satellite green-up, 2001–2017 (fixed)">
+          <option value="gup_median">Green-up date</option>
+          <option value="gup_mad">Green-up date, variation</option>
+          <option value="gup_trend">Green-up date, trend</option>
+          <option value="gdown_median">Green-down date</option>
+          <option value="gdown_mad">Green-down date, variation</option>
+          <option value="gdown_trend">Green-down date, trend</option>
+          <option value="evi_median">Season greenness</option>
+          <option value="evi_mad">Season greenness, variation</option>
+          <option value="evi_trend">Season greenness, trend</option>
+        </optgroup>
+        <optgroup label="Pheno forecasts">
+          <option value="buffel">Buffelgrass green-up (Arizona)</option>
+        </optgroup>
+      </select>
+      <p class="muted" id="seasonAbout" style="margin:6px 0 0"></p>
+      <div id="springExtra">
+        <div class="grid2" id="srcGrid" style="margin-top:8px">
+          <label class="field" id="plantField"><span>Plant model</span>
+            <select id="plant">
+              <option value="average">Spring Index</option>
+              <option value="lilac">Lilac</option>
+              <option value="arnoldred">Arnold Red honeysuckle</option>
+              <option value="zabelli">Zabelii honeysuckle</option>
+            </select></label>
+          <label class="field" id="ssrcField"><span>Data</span>
+            <select id="ssrc">
+              <option value="auto">Automatic</option>
+              <option value="ncep">NCEP daily</option>
+              <option value="hist">NCEP yearly (2016–2024)</option>
+              <option value="prism">PRISM yearly (1981–2025)</option>
+              <option value="best">BEST yearly (1880–2021)</option>
+            </select></label>
+        </div>
+        <div class="rangeRow op"><span class="lbl">Opacity</span><input id="springOp" type="range" min="0" max="100" value="70" aria-label="Season layer opacity"><output id="springOpOut">70%</output></div>
+      </div>
+      <p class="muted rec"><b>★ Suggested for spring king bolete</b> (<i>Boletus rex-veris</i>), which fruits near melting snowbanks once spring is under way: <b>snow depth</b> shows the retreating snow line and <b>first bloom</b> shows where spring has properly arrived. Turn both on; the season layer is drawn under snow.</p>
+    </section>
+
+    <section data-sec="base">
+      <h2>Base map</h2>
+      <select id="basemap" aria-label="Base map">
+        <option value="topo">Topographic</option>
+        <option value="osm">OpenStreetMap</option>
+        <option value="sat">Satellite</option>
+        <option value="light">Light grey</option>
+        <option value="dark">Dark grey</option>
+      </select>
+    </section>
+
+    <section data-sec="sources">
+      <h2>Sources &amp; sharing</h2>
+      <div class="links">
+        <a id="srcInat" href="#" target="_blank" rel="noopener"><span>These observations on iNaturalist</span><span>↗</span></a>
+        <a id="srcNohrsc" href="#" target="_blank" rel="noopener"><span>NOHRSC snow analysis for this day</span><span>↗</span></a>
+        <a href="https://www.usanpn.org/data/maps" target="_blank" rel="noopener"><span>USA-NPN phenology maps</span><span>↗</span></a>
+        <a href="https://github.com/BobTheFish1238/Seasons-iNat-Map" target="_blank" rel="noopener"><span>Source code on GitHub</span><span>↗</span></a>
+      </div>
+      <button id="share" type="button" style="width:100%;margin-top:8px">Copy link to this view</button>
+      <button id="clearSaved" type="button" style="width:100%;margin-top:8px">Clear saved observations</button>
+    </section>
+
+    <section>
+      <details class="help">
+        <summary>Need more than 20,000 observations?</summary>
+        <p>The loader stops at 20,000 per species to stay within iNaturalist's API limits. To just see where a species has been found, choose <i>All at once</i> → <i>iNaturalist points</i>, which has no limit. To get every record, use an export:</p>
+        <ol>
+          <li>Sign in at inaturalist.org (exports need an account).</li>
+          <li>Open <a id="exportLink" href="https://www.inaturalist.org/observations/export" target="_blank" rel="noopener">the export page</a> — it opens with your species and dates filled in.</li>
+          <li>Tick at least <code>id</code>, <code>observed_on</code>, <code>latitude</code>, <code>longitude</code>. Useful extras: <code>url</code>, <code>image_url</code>, <code>place_guess</code>, <code>scientific_name</code>, <code>common_name</code>, <code>user_login</code>, <code>coordinates_obscured</code>.</li>
+          <li>Download the <code>.zip</code> when ready (no need to unzip).</li>
+        </ol>
+        <label class="btn" for="file" style="width:100%">Open export file (.zip / .csv)</label>
+        <input id="file" type="file" accept=".zip,.csv" hidden>
+      </details>
+    </section>
+  </div>
+</aside>
+
+<div id="timeline" class="card">
+  <div class="tl-top">
+    <button id="play" type="button" aria-label="Play">
+      <svg id="playIcon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>
+    </button>
+    <button id="prev" class="icon" type="button" aria-label="Previous day">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button id="next" class="icon" type="button" aria-label="Next day">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    <div class="tl-date">
+      <div id="date">—</div>
+      <div id="count"></div>
+    </div>
+    <div class="legend" aria-hidden="true">
+      <span><i class="dot"></i>Exact</span>
+      <span><i class="dot hollow"></i>Obscured (~20 km)</span>
+    </div>
+    <select id="speed" aria-label="Playback speed">
+      <option value="1200">0.5×</option><option value="600" selected>1×</option><option value="250">2×</option><option value="100">4×</option>
+    </select>
+  </div>
+  <div id="chartwrap"><canvas id="chart" aria-hidden="true"></canvas></div>
+  <input id="slider" type="range" min="0" max="0" value="0" aria-label="Date">
+  <div class="tl-axis"><span id="axisStart"></span><span id="axisPeak"></span><span id="axisEnd"></span></div>
+</div>
+
+<button id="searchArea" class="card" type="button" hidden>
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+  Search this area
+</button>
+
+<div id="toast" class="card" role="status" aria-live="polite"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var DAY = 86400000;
+  var $ = function (id) { return document.getElementById(id); };
+  var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+  var dayNum = function (s) { var p = s.slice(0, 10).split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]) / DAY; };
+  var dayStr = function (n) { var d = new Date(n * DAY); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); };
+  var narrow = window.matchMedia('(max-width: 430px)');   // drop the weekday where space is tight
+  var dayLabel = function (n) { return new Date(n * DAY).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: narrow.matches ? undefined : 'short', month: 'short', day: 'numeric', year: 'numeric' }); };
+  var todayNum = function () { var d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY; };
+  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function safeUrl(u) { return /^https?:\/\//i.test(u || '') ? u : ''; }
+  function hexA(hex, a) { var n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
+
+  // ---------- species state ----------
+  // Each species: its own colour, visibility, rows and load state.
+  var PALETTE = ['#e8590c', '#1c7ed6', '#2f9e44', '#d6336c', '#7048e8', '#f59f00', '#0c8599', '#5f3dc4'];
+  var SWATCHES = PALETTE.concat(['#c92a2a', '#111111']);
+  var MAX_TAXA = 8, uidSeq = 0, taxa = [];
+  // lower = more specific; used when a genus and one of its species are both on the map
+  var RANK_LEVEL = { form: 5, variety: 5, subspecies: 5, hybrid: 7, species: 10, complex: 11, subsection: 12, section: 13, subgenus: 15,
+    genus: 20, subtribe: 24, tribe: 25, subfamily: 27, family: 30, superfamily: 33, suborder: 37, order: 40, superorder: 43,
+    subclass: 47, class: 50, subphylum: 57, phylum: 60, kingdom: 70 };
+  function nextColor() {
+    var used = taxa.map(function (t) { return t.color.toLowerCase(); });
+    return PALETTE.filter(function (c) { return used.indexOf(c) < 0; })[0] || PALETTE[taxa.length % PALETTE.length];
+  }
+  function makeTaxon(o) {
+    return { uid: ++uidSeq, id: o.id || null, name: o.name || '', common: o.common || '', rank: o.rank || '', rankLevel: o.rankLevel || null,
+      photo: o.photo || '', color: normHex(o.color || '') || nextColor(), on: o.on !== false, file: !!o.file,
+      rows: [], counts: {}, shown: 0, status: '', loadedFor: null, failed: null, error: '', fromSaved: null, capped: false };
+  }
+  // compact form for share links and saved preferences: id|colour|on|scientific name|common name
+  function serT(t) { return [t.id || '', t.color.slice(1), t.on ? 1 : 0, t.name, t.common].join('|'); }
+  function parseT(v) { var a = String(v).split('|'); return { id: +a[0] || null, color: '#' + (a[1] || ''), on: a[2] !== '0', name: a[3] || '', common: a[4] || '' }; }
+
+  // ---------- preferences (kept in this browser only) ----------
+  var PREF_KEY = 'snowinatmap.prefs';
+  var prefs = {};
+  try { prefs = JSON.parse(localStorage.getItem(PREF_KEY) || '{}') || {}; } catch (e) { prefs = {}; }
+  function savePrefs() {
+    prefs = { win: $('win').value, size: $('dotSize').value, op: $('snowOp').value, base: $('basemap').value,
+      spring: $('spring').value, plant: $('plant').value, ssrc: $('ssrc').value, sop: $('springOp').value,
+      years: $('years').value, obsShow: obsShow, drawAs: $('drawAs').value,
+      fade: $('fade').checked, obsc: $('showObscured').checked, speed: $('speed').value, layer: $('layer').value, inView: $('inView').checked, mode: mode,
+      taxa: taxa.filter(function (t) { return !t.file; }).map(serT) };
+    try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) { /* storage unavailable */ }
+  }
+  if (prefs.win != null) $('win').value = prefs.win;
+  if (prefs.size) $('dotSize').value = prefs.size;
+  if (prefs.op != null) $('snowOp').value = prefs.op;
+  if (prefs.base) $('basemap').value = prefs.base;
+  if (prefs.fade != null) $('fade').checked = prefs.fade;
+  if (prefs.obsc != null) $('showObscured').checked = prefs.obsc;
+  if (prefs.speed) $('speed').value = prefs.speed;
+  if (prefs.inView != null) $('inView').checked = prefs.inView;
+  // pick a <select> value only if it is one of its options
+  function setSel(id, v) { if (v != null && document.querySelector('#' + id + ' option[value="' + CSS.escape(String(v)) + '"]')) { $(id).value = v; return true; } return false; }
+  if (prefs.layer && prefs.layer !== 'none') setSel('layer', prefs.layer);
+  setSel('spring', prefs.spring); setSel('plant', prefs.plant); setSel('ssrc', prefs.ssrc);
+  if (prefs.sop != null) $('springOp').value = prefs.sop;
+  setSel('years', prefs.years); setSel('drawAs', prefs.drawAs);
+  // which sightings to draw: 'day' (around the current day) or 'all' (all at once, ignoring the slider)
+  var obsShow = prefs.obsShow === 'all' ? 'all' : 'day';
+  // what to show: 'both', 'snow' (raster only) or 'obs' (sightings only)
+  var MODES = ['both', 'snow', 'obs'];
+  var mode = MODES.indexOf(prefs.mode) >= 0 ? prefs.mode : (prefs.layer === 'none' ? 'obs' : 'both');
+
+  // ---------- shareable state in the URL hash ----------
+  var hash = new URLSearchParams(location.hash.slice(1));
+  var initial = hash.getAll('t').map(parseT);
+  if (!initial.length && hash.get('taxon_id')) initial = [{ id: +hash.get('taxon_id') || null, name: hash.get('taxon') || '', common: hash.get('common') || '' }];
+  else if (!initial.length && hash.get('taxon')) initial = [{ name: hash.get('taxon'), common: hash.get('common') || '' }];
+  if (!initial.length && Array.isArray(prefs.taxa)) initial = prefs.taxa.map(parseT);
+  if (!initial.length && !Array.isArray(prefs.taxa)) initial = [{ name: 'Boletus rex-veris', common: 'Spring king bolete', color: prefs.color }];
+  initial.forEach(function (o) { if ((o.id || o.name) && taxa.length < MAX_TAXA) taxa.push(makeTaxon(o)); });
+  if (/^\d{4}-\d\d-\d\d$/.test(hash.get('d1') || '')) $('d1').value = hash.get('d1');
+  if (/^\d{4}-\d\d-\d\d$/.test(hash.get('d2') || '')) $('d2').value = hash.get('d2');
+  if (hash.get('layer')) {
+    var oldSpring = { six_leaf: 'leaf', six_bloom: 'bloom', six_leaf_anom: 'leaf_anom', six_bloom_anom: 'bloom_anom', six_leaf_30yr: 'leaf_30yr', six_bloom_30yr: 'bloom_30yr' }[hash.get('layer')];
+    if (oldSpring) { setSel('spring', oldSpring); $('layer').value = 'off'; } else setSel('layer', hash.get('layer'));
+  }
+  if (hash.get('spring')) setSel('spring', hash.get('spring'));
+  setSel('plant', hash.get('plant')); setSel('ssrc', hash.get('src'));
+  if (hash.get('yrs') === 'all') $('years').value = 'all';
+  if (hash.get('obs') === 'all' || hash.get('obs') === 'day') obsShow = hash.get('obs');
+  setSel('drawAs', hash.get('draw'));
+  if (['any', 'verifiable', 'research'].indexOf(hash.get('q')) >= 0) $('quality').value = hash.get('q');
+  if (MODES.indexOf(hash.get('show')) >= 0) mode = hash.get('show');
+  if (hash.get('layer') === 'none') mode = 'obs';
+
+  function writeHash() {
+    var p = new URLSearchParams();
+    taxa.forEach(function (t) { if (!t.file) p.append('t', serT(t)); });
+    p.set('d1', $('d1').value); p.set('d2', $('d2').value);
+    p.set('date', dayStr(cur)); p.set('layer', $('layer').value);
+    if ($('years').value === 'all') p.set('yrs', 'all');
+    if (obsShow === 'all') { p.set('obs', 'all'); if ($('drawAs').value !== 'dots') p.set('draw', $('drawAs').value); }
+    if ($('spring').value !== 'off') {
+      p.set('spring', $('spring').value);
+      if ($('plant').value !== 'average') p.set('plant', $('plant').value);
+      if ($('ssrc').value !== 'auto') p.set('src', $('ssrc').value);
+    }
+    if ($('quality').value !== 'any') p.set('q', $('quality').value);
+    if (mode !== 'both') p.set('show', mode);
+    var c = map.getCenter(); p.set('map', map.getZoom() + '/' + c.lat.toFixed(3) + '/' + c.lng.toFixed(3));
+    history.replaceState(null, '', '#' + p.toString());
+  }
+
+  // ---------- status ----------
+  var toastTimer;
+  function setStatus(t, kind) {
+    var b = $('statusBox'); b.textContent = t; b.className = kind === 'err' ? 'err' : '';
+    var to = $('toast'); clearTimeout(toastTimer);
+    if (!t) { to.className = 'card'; return; }
+    to.textContent = t; to.className = 'card show' + (kind === 'err' ? ' err' : '');
+    if (kind !== 'busy') toastTimer = setTimeout(function () { to.className = 'card'; }, kind === 'err' ? 6000 : 2500);
+  }
+  function setProgress(frac) {
+    $('progress').className = 'progress' + (frac == null ? '' : ' show');
+    $('progress').firstElementChild.style.width = Math.round((frac || 0) * 100) + '%';
+  }
+
+  // ---------- map ----------
+  var mapView = (hash.get('map') || '').split('/').map(Number);
+  var map = L.map('map', { zoomControl: false }).setView(
+    mapView.length === 3 && mapView.every(isFinite) ? [mapView[1], mapView[2]] : [46.0, -121.5], mapView.length === 3 && isFinite(mapView[0]) ? mapView[0] : 7);
+  L.control.zoom({ position: 'bottomright' }).addTo(map);
+  L.control.scale({ position: 'bottomright', imperial: true, maxWidth: 90 }).addTo(map);
+  var bases = {
+    topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: 'Map: &copy; OpenTopoMap (CC-BY-SA), &copy; OpenStreetMap' }),
+    osm: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }),
+    sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, attribution: 'Imagery &copy; Esri' }),
+    light: L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap, &copy; CARTO' }),
+    dark: L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap, &copy; CARTO' })
+  };
+  if (!bases[$('basemap').value]) $('basemap').value = 'topo';
+  var curBase = bases[$('basemap').value].addTo(map);
+  map.attributionControl.addAttribution('Snow: <a href="https://www.nohrsc.noaa.gov/" target="_blank" rel="noopener">NOAA NOHRSC</a> · Spring: <a href="https://www.usanpn.org/data/spring_indices" target="_blank" rel="noopener">USA-NPN</a> · Observations: <a href="https://www.inaturalist.org/" target="_blank" rel="noopener">iNaturalist</a>');
+  $('basemap').addEventListener('change', function () { map.removeLayer(curBase); curBase = bases[this.value].addTo(map); curBase.bringToBack(); savePrefs(); });
+  map.createPane('inatTiles'); map.getPane('inatTiles').style.zIndex = 390;
+  map.createPane('spring'); map.getPane('spring').style.zIndex = 240;     // spring under snow, so the snow line stays visible
+  map.createPane('snow'); map.getPane('snow').style.zIndex = 250;
+  map.createPane('obs'); map.getPane('obs').style.zIndex = 650;
+  var obsRenderer = L.canvas({ pane: 'obs', padding: 0.3 });
+  new ResizeObserver(function () { map.invalidateSize(); drawChart(); }).observe(document.body);
+
+  // ---------- time state ----------
+  var start = dayNum($('d1').value), end = dayNum($('d2').value), cur = start;
+  if (/^\d{4}-\d\d-\d\d$/.test(hash.get('date') || '')) cur = Math.min(Math.max(dayNum(hash.get('date')), start), end);
+  var obs = [], counts = {}, countsDoy = {};
+  var obsLayer = L.layerGroup().addTo(map);
+
+  // ---------- snow raster (NOHRSC georeferenced Google Earth tiles) ----------
+  // Grid from NOHRSC's KML: tile R<row>C<col> is 4.2666667 deg square,
+  // row 1's north edge is 53.9666667 N, column 1's west edge is 126.25 W.
+  // Every product in /snow_model/GE/<date>/<product>/ uses the same grid and file naming.
+  var T0_N = 53.96666666666647, T0_W = -126.24999999999966, TSIZE = 4.266666666666667, NROWS = 7, NCOLS = 15;
+  var NATIONAL_JPG = { nsm_depth: 1, nsm_swe: 1, nsm_ave_temp_24hr: 1, nsm_swe_change_24hr: 1, nsm_melt_24hr: 1,
+    ruc_snow_precip_24hr: 1, ruc_nonsnow_precip_24hr: 1, nsm_surface_sub_24hr: 1, nsm_blowing_snow_sub_24hr: 1 };
+  var snowOpacity = $('snowOp').value / 100, tiles = {}, tileFails = 0, preloaded = {};
+  var product = function () { return $('layer').value; };
+
+  function pad3(n) { return (n < 10 ? '00' : n < 100 ? '0' : '') + n; }
+  function tileUrl(n, r, c) {
+    var ymd = dayStr(n).replace(/-/g, ''), p = product();
+    return 'https://www.nohrsc.noaa.gov/snow_model/GE/' + ymd + '/' + p + '/' + p + '_' + ymd + '05_R' + pad3(r) + 'C' + pad3(c) + '_us.png';
+  }
+  function tileBounds(r, c) {
+    var n = T0_N - (r - 1) * TSIZE, w = T0_W + (c - 1) * TSIZE;
+    return [[n - TSIZE, w], [n, w + TSIZE]];
+  }
+  function snowOn() { return mode !== 'obs' && product() !== 'off'; }
+  function clearTiles() { Object.keys(tiles).forEach(function (k) { map.removeLayer(tiles[k].overlay); }); tiles = {}; }
+  function syncTiles() {
+    if (!snowOn()) { clearTiles(); return; }
+    var b = map.getBounds().pad(0.15), want = {}, r, c;
+    var r1 = Math.max(1, Math.floor((T0_N - b.getNorth()) / TSIZE) + 1), r2 = Math.min(NROWS, Math.floor((T0_N - b.getSouth()) / TSIZE) + 1);
+    var c1 = Math.max(1, Math.floor((b.getWest() - T0_W) / TSIZE) + 1), c2 = Math.min(NCOLS, Math.floor((b.getEast() - T0_W) / TSIZE) + 1);
+    for (r = r1; r <= r2; r++) for (c = c1; c <= c2; c++) want[r + '_' + c] = [r, c];
+    Object.keys(want).forEach(function (k) {
+      if (tiles[k]) return;
+      var rc = want[k];
+      var ov = L.imageOverlay(tileUrl(cur, rc[0], rc[1]), tileBounds(rc[0], rc[1]), { pane: 'snow', opacity: snowOpacity, interactive: false });
+      ov.addTo(map);
+      var el = ov.getElement();
+      if (el) {
+        el.addEventListener('error', function () { el.style.visibility = 'hidden'; tileFails++; snowStatus(); });
+        el.addEventListener('load', function () { el.style.visibility = 'visible'; });
+      }
+      tiles[k] = { overlay: ov, r: rc[0], c: rc[1] };
+    });
+    Object.keys(tiles).forEach(function (k) { if (!want[k]) { map.removeLayer(tiles[k].overlay); delete tiles[k]; } });
+  }
+  function setSnowDay(n) {
+    tileFails = 0;
+    Object.keys(tiles).forEach(function (k) { var t = tiles[k]; t.overlay.setUrl(tileUrl(n, t.r, t.c)); });
+  }
+  function snowStatus() {
+    var n = Object.keys(tiles).length;
+    if (n && tileFails >= n && !timer) setStatus('No ' + $('layer').selectedOptions[0].text.replace(' ★', '').toLowerCase() + ' tiles for ' + dayStr(cur) + ' here (outside the lower 48, not published yet, or blocked).', 'err');
+  }
+  function preload(n) {
+    if (n > end || mode === 'obs') return;
+    preloadSpring(n);
+    if (!snowOn()) return;
+    Object.keys(tiles).forEach(function (k) {
+      var t = tiles[k], u = tileUrl(n, t.r, t.c);
+      if (preloaded[u]) return; preloaded[u] = 1; (new Image()).src = u;
+    });
+  }
+  function syncRasters() { syncTiles(); syncSpring(); }
+  map.on('moveend', function () { springView = null; syncRasters(); writeHash(); checkArea(); });
+  $('snowOp').addEventListener('input', function () {
+    snowOpacity = this.value / 100; $('snowOpOut').textContent = this.value + '%';
+    Object.keys(tiles).forEach(function (k) { tiles[k].overlay.setOpacity(snowOpacity); });
+    savePrefs();
+  });
+  $('snowOpOut').textContent = $('snowOp').value + '%';
+  $('layer').addEventListener('change', function () { clearTiles(); preloaded = {}; syncTiles(); savePrefs(); writeHash(); update(); });
+
+  // ---------- season layers (USA-NPN GeoServer WMS) ----------
+  // Every layer in NPN's request builder (https://data.usanpn.org/geoserver-request-builder/).
+  // One GetMap image per day covering the view plus a margin, in EPSG:3857 so it lines up with
+  // Leaflet's projection. Plain <img> requests, so no CORS is needed.
+  // Spring Index (si-x) day-of-year maps are drawn with our own style (SLD_BODY) that leaves days
+  // after the current one transparent, so playing the timeline shows spring spreading in any year.
+  // If the server refuses SLD_BODY, NPN's own styles are used (no cut-off for single-year maps).
+  // Everything else uses NPN's own style and legend.
+  //
+  // Date ranges are what the server listed in December 2026 (GetCapabilities). Update them here
+  // when NPN publishes new years; 'today' means the layer is kept up to date.
+  var NPN_WMS = 'https://geoserver.usanpn.org/geoserver/wms';
+  var D = function (s) { return dayNum(s); };
+  var PLANTS = { average: 'Spring Index', lilac: 'lilac', arnoldred: 'Arnold Red honeysuckle', zabelli: 'Zabelii honeysuckle' };
+  var SIX_RANGE = {
+    ncep: { average: ['2026-01-01', '2026-09-08'], other: ['2025-01-01', '2025-07-06'] },   // daily, current year
+    ncepAk: ['2017-01-01', '2025-06-12'],                                                   // Alaska daily
+    hist: [2016, 2024], histAk: [2017, 2024], prism: [1981, 2025], best: [1880, 2021],       // one map per year
+    anomDaily: ['2026-01-01', '2026-09-08'], anomHist: [2016, 2024], anomPrism: [1981, 2024],
+    late: ['2026-01-01', '2026-09-28'], ri: [2020, 2025]
+  };
+  // kind: doy (day-of-year map, cut at the current day) · anom (days early/late) · ri (return interval, yearly)
+  //       normal (30-year average day of year) · daily (one map per day, NPN style) · avgdoy (30-year average, ELEVATION = day of year)
+  //       static (one map, no date)
+  var SEASON = {
+    bloom: { kind: 'doy', ev: 'bloom', name: 'First bloom', about: 'Where the Spring Index says lilac and honeysuckle have bloomed by the current day — a marker of spring being well under way. Colours show the date it happened.' },
+    leaf: { kind: 'doy', ev: 'leaf', name: 'First leaf', about: 'Where the Spring Index says the first leaves have come out by the current day — the start of spring. Colours show the date it happened.' },
+    late: { kind: 'late', name: 'Late bloom', about: 'NPN’s Late Bloom Index: where it says flowering has happened by the current day. Current year only.' },
+    leaf_anom: { kind: 'anom', ev: 'leaf', name: 'First leaf', about: 'How many days earlier (orange) or later (purple) than the 30-year average first leaf arrived.' },
+    bloom_anom: { kind: 'anom', ev: 'bloom', name: 'First bloom', about: 'How many days earlier (orange) or later (purple) than the 30-year average first bloom arrived.' },
+    late_anom: { kind: 'lateanom', name: 'Late bloom', about: 'How many days earlier or later than average late bloom arrived. Current year only.' },
+    leaf_30yr: { kind: 'normal', ev: 'leaf', layer: 'si-x:30yr_avg_six_leaf', name: 'First leaf — 30-year average', about: 'Where first leaf has normally arrived by the current day (30-year average, 2.5 km).' },
+    bloom_30yr: { kind: 'normal', ev: 'bloom', layer: 'si-x:30yr_avg_six_bloom', name: 'First bloom — 30-year average', about: 'Where first bloom has normally arrived by the current day (30-year average, 2.5 km).' },
+    leaf_30yr4k: { kind: 'normal', ev: 'leaf', layer: 'si-x:30yr_avg_4k_leaf', name: 'First leaf — 30-year average (4 km)', about: 'Where first leaf has normally arrived by the current day (30-year average, 4 km).' },
+    bloom_30yr4k: { kind: 'normal', ev: 'bloom', layer: 'si-x:30yr_avg_4k_bloom', name: 'First bloom — 30-year average (4 km)', about: 'Where first bloom has normally arrived by the current day (30-year average, 4 km).' },
+    leaf_ri: { kind: 'ri', ev: 'leaf', name: 'First leaf — return interval', about: 'How unusual the year’s first leaf timing was: roughly how many years pass between springs this early or late. One map per year, 2020–2025.' },
+    bloom_ri: { kind: 'ri', ev: 'bloom', name: 'First bloom — return interval', about: 'How unusual the year’s first bloom timing was: roughly how many years pass between springs this early or late. One map per year, 2020–2025.' },
+    gdd32: { kind: 'daily', layer: 'gdd:agdd', ak: 'gdd:agdd_alaska', range: ['2016-01-01', 'today'], akRange: ['2017-01-01', '2026-01-10'], name: 'Growing degree days, base 32 °F',
+      about: 'Warmth accumulated since January 1 (growing degree days above 32 °F). Plants and fungi develop as heat adds up, so this tracks how far the season has advanced.' },
+    gdd50: { kind: 'daily', layer: 'gdd:agdd_50f', ak: 'gdd:agdd_alaska_50f', range: ['2016-01-01', 'today'], akRange: ['2017-01-01', '2026-01-10'], name: 'Growing degree days, base 50 °F',
+      about: 'Warmth accumulated since January 1 above 50 °F — the base used for most insect and crop models.' },
+    gdd32_anom: { kind: 'daily', layer: 'gdd:agdd_anomaly', range: ['2016-01-01', 'today'], name: 'Growing degree days (32 °F) vs 30-year average',
+      about: 'Whether more (warmer) or less (cooler) heat has built up so far this year than the 30-year average.' },
+    gdd50_anom: { kind: 'daily', layer: 'gdd:agdd_anomaly_50f', range: ['2016-01-01', 'today'], name: 'Growing degree days (50 °F) vs 30-year average',
+      about: 'Whether more or less heat (above 50 °F) has built up so far this year than the 30-year average.' },
+    gdd32_30yr: { kind: 'avgdoy', layer: 'gdd:30yr_avg_agdd', name: 'Growing degree days (32 °F), 30-year average',
+      about: 'How much warmth has normally built up by the current day of the year.' },
+    gdd50_30yr: { kind: 'avgdoy', layer: 'gdd:30yr_avg_agdd_50f', name: 'Growing degree days (50 °F), 30-year average',
+      about: 'How much warmth above 50 °F has normally built up by the current day of the year.' },
+    tmax: { kind: 'daily', layer: 'climate:tmax', ak: 'climate:tmax_alaska', range: ['2015-01-01', '2026-01-11'], akRange: ['2017-01-01', '2026-01-11'], name: 'Daily maximum temperature',
+      about: 'The day’s high temperature (°C).' },
+    tmin: { kind: 'daily', layer: 'climate:tmin', ak: 'climate:tmin_alaska', range: ['2015-01-01', '2026-01-10'], akRange: ['2017-01-01', '2026-01-10'], name: 'Daily minimum temperature',
+      about: 'The day’s low temperature (°C) — useful for spotting frost nights.' },
+    ppt: { kind: 'daily', layer: 'climate:prism_ppt', range: ['2018-01-01', '2025-09-30'], name: 'Daily precipitation',
+      about: 'Total rain and snow (as water) that fell that day, from PRISM.' },
+    gup_median: { kind: 'static', layer: 'inca:midgup_median_nad83_02deg', name: 'Green-up date, median 2001–2017', about: 'The typical date vegetation greens up, from MODIS satellite data (2001–2017). Does not change with the timeline.' },
+    gup_mad: { kind: 'static', layer: 'inca:midgup_mad_nad83_02deg', name: 'Green-up date, year-to-year variation', about: 'How much the green-up date varies from year to year (median absolute deviation), 2001–2017.' },
+    gup_trend: { kind: 'static', layer: 'inca:midgup_tsslope_nad83_02deg', name: 'Green-up date, trend 2001–2017', about: 'Whether green-up got earlier or later over 2001–2017 (days per year).' },
+    gdown_median: { kind: 'static', layer: 'inca:midgdown_median_nad83_02deg', name: 'Green-down date, median 2001–2017', about: 'The typical date vegetation browns down in autumn, from MODIS satellite data (2001–2017).' },
+    gdown_mad: { kind: 'static', layer: 'inca:midgdown_mad_nad83_02deg', name: 'Green-down date, year-to-year variation', about: 'How much the green-down date varies from year to year, 2001–2017.' },
+    gdown_trend: { kind: 'static', layer: 'inca:midgdown_tsslope_nad83_02deg', name: 'Green-down date, trend 2001–2017', about: 'Whether green-down got earlier or later over 2001–2017.' },
+    evi_median: { kind: 'static', layer: 'inca:EVIarea_Median_NAD83_02deg', name: 'Season greenness (EVI area), median 2001–2017', about: 'How much green growth a place has over a typical season, from MODIS (2001–2017).' },
+    evi_mad: { kind: 'static', layer: 'inca:eviarea_mad_nad83_02deg', name: 'Season greenness, year-to-year variation', about: 'How much season greenness varies from year to year, 2001–2017.' },
+    evi_trend: { kind: 'static', layer: 'inca:eviarea_tsslope_nad83_02deg', name: 'Season greenness, trend 2001–2017', about: 'Whether season greenness rose or fell over 2001–2017.' },
+    buffel: { kind: 'daily', layer: 'precipitation:buffelgrass_prism', range: ['2019-01-01', '2025-12-31'], name: 'Buffelgrass green-up forecast (Arizona)',
+      about: 'NPN’s buffelgrass pheno forecast: the 24-day rainfall total that makes invasive buffelgrass green up. Arizona only.' }
+  };
+  // colour bins: [first value NOT in the bin, colour, label]
+  var DOY_BINS = [[32, '#2d1e6e', 'January'], [60, '#3b3f9c', 'February'], [75, '#2f6cb2', 'Mar 1–15'], [91, '#2593b4', 'Mar 16–31'],
+    [106, '#21ad9f', 'Apr 1–15'], [121, '#3dbf79', 'Apr 16–30'], [136, '#7acb4e', 'May 1–15'], [152, '#b6d43a', 'May 16–31'],
+    [167, '#e6cf2c', 'Jun 1–15'], [182, '#f4a826', 'Jun 16–30'], [213, '#ec7a24', 'July'], [367, '#d4502a', 'August or later']];
+  var DOY_TICKS = ['Jan', '', 'Mar', '', 'Apr', '', 'May', '', 'Jun', '', 'Jul', ''];
+  // anomaly in days, negative = early. Orange early, purple late, as on NPN's own maps.
+  var ANOM_BINS = [[-20, '#b5400b', '3+ weeks early'], [-13, '#e3701d', '2–3 weeks early'], [-6, '#f5a25a', '1–2 weeks early'],
+    [-2, '#fcd3a6', '3–6 days early'], [3, '#f2f2f2', 'within 2 days of average'], [7, '#d8cbe6', '3–6 days late'],
+    [14, '#ad97cf', '1–2 weeks late'], [21, '#7d5fb0', '2–3 weeks late'], [201, '#4b2a86', '3+ weeks late']];
+  var springSld = 'unknown';     // does the server accept our SLD_BODY styles: 'unknown', 'ok' or 'no'
+  var springOpacity = $('springOp').value / 100;
+  var springOverlay = null, springShown = '', springPending = '', springView = null, springSeq = 0, springDrawn = 0;
+  var md = function (n) { return new Date(n * DAY).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }); };
+  var mdy = function (n) { return md(n) + ', ' + yearOf(n); };
+  function yearOf(n) { return new Date(n * DAY).getUTCFullYear(); }
+  function doyOf(n) { return n - Date.UTC(yearOf(n), 0, 1) / DAY + 1; }
+  function springProd() { return $('spring').value; }
+  function springOn() { return mode !== 'obs' && !!SEASON[springProd()]; }
+  function inAlaska() { var c = map.getCenter().wrap(); return c.lat > 51 && (c.lng < -129 || c.lng > 170); }
+  // a [first, last] date range as day numbers ('today' = yesterday, the latest a daily map can be)
+  function dr(r) { return [D(r[0]), r[1] === 'today' ? todayNum() - 1 : D(r[1])]; }
+  function inYears(r, y) { return y >= r[0] && y <= r[1]; }
+
+  // which NPN layer answers the chosen season layer on day n
+  function springSource(p, n) {
+    var s = SEASON[p], y = yearOf(n), doy = doyOf(n), ev = s.ev, ak = inAlaska(), r;
+    var plant = $('plant').value, src = $('ssrc').value;
+    var label = s.name, none = function (msg) { return { none: msg, label: label }; };
+    if (s.kind === 'static') return { layer: s.layer, named: true, label: label, src: '2001–2017 · does not change with the timeline' };
+    if (s.kind === 'avgdoy') return { layer: s.layer, elevation: doy, named: true, label: label, src: 'Normal for ' + md(n) };
+    if (s.kind === 'normal') return { layer: s.layer, cut: doy, bins: DOY_BINS, label: label, src: 'Where it is normally reached by ' + md(n) };
+    if (s.kind === 'daily') {
+      var lay = ak && s.ak ? s.ak : s.layer;
+      r = dr(ak && s.ak ? s.akRange : s.range);
+      if (ak && !s.ak) return none('This layer does not cover Alaska.');
+      if (n < r[0] || n > r[1]) return none('NPN has this map for ' + dayStr(r[0]) + ' to ' + dayStr(r[1]) + (n > r[1] && r[1] < todayNum() - 2 ? ' (not updated since)' : '') + '.');
+      return { layer: lay, time: dayStr(n), named: true, label: label + (lay !== s.layer ? ' (Alaska)' : ''), src: mdy(n) };
+    }
+    if (s.kind === 'ri') {
+      // one map per year: outside 2020–2025 show the nearest year, and say so
+      var ry = Math.min(SIX_RANGE.ri[1], Math.max(SIX_RANGE.ri[0], y));
+      return { layer: 'si-x:' + ev + '_return_interval', time: String(ry), named: true, label: label,
+        src: ry === y ? String(y) : 'Showing ' + ry + ' — maps cover ' + SIX_RANGE.ri[0] + '–' + SIX_RANGE.ri[1] };
+    }
+    if (n > todayNum()) return none('No map yet for ' + mdy(n) + '.');
+    if (s.kind === 'late' || s.kind === 'lateanom') {
+      var lateDoy = s.kind === 'late';
+      r = dr(SIX_RANGE.late);
+      if (y !== yearOf(r[0])) return none('Late bloom maps cover ' + yearOf(r[0]) + ' only.');
+      return { layer: 'si-x:six_late_bloom_' + (lateDoy ? 'prism' : 'anomaly_prism'), time: dayStr(Math.min(n, r[1])), cut: lateDoy ? doy : null,
+        bins: lateDoy ? DOY_BINS : ANOM_BINS, label: label + (lateDoy ? '' : ' vs average'), src: 'Daily map for ' + mdy(n) };
+    }
+    if (s.kind === 'anom') {
+      label += ' vs 30-year average';
+      if (ak) return none('There are no early/late maps for Alaska.');
+      r = dr(SIX_RANGE.anomDaily);
+      if (src === 'auto' || src === 'best') src = y === yearOf(r[0]) ? 'ncep' : inYears(SIX_RANGE.anomPrism, y) ? 'prism' : 'hist';
+      if (src === 'ncep') return y === yearOf(r[0])
+        ? { layer: 'si-x:' + ev + '_anomaly', time: dayStr(Math.min(n, r[1])), bins: ANOM_BINS, label: label, src: 'Daily map for ' + mdy(n) + ' (where reached so far)' }
+        : none('Daily early/late maps cover ' + yearOf(r[0]) + ' only.');
+      var yr = src === 'hist' ? SIX_RANGE.anomHist : SIX_RANGE.anomPrism, nm = src === 'hist' ? 'NCEP' : 'PRISM';
+      if (!inYears(yr, y)) return none(nm + ' yearly early/late maps cover ' + yr[0] + '–' + yr[1] + '.');
+      return { layer: 'si-x:' + ev + '_anomaly_' + (src === 'hist' ? 'historic' : 'prism'), time: String(y), bins: ANOM_BINS, label: label, src: 'Whole-year ' + y + ' map (' + nm + ')' };
+    }
+    // date reached: first leaf / first bloom, by plant model and data source
+    if (plant !== 'average') label += ' · ' + PLANTS[plant];
+    var base = { cut: doy, bins: DOY_BINS, label: label }, name = 'si-x:' + plant + '_' + ev;
+    var daily = dr(ak ? SIX_RANGE.ncepAk : SIX_RANGE.ncep[plant === 'average' ? 'average' : 'other']);
+    var dailyOk = n >= daily[0] && y <= yearOf(daily[1]);       // after the last day of a season the final map still holds
+    var histR = ak ? SIX_RANGE.histAk : SIX_RANGE.hist;
+    if (src === 'auto') {
+      src = dailyOk ? 'ncep' : ak ? 'hist' : inYears(SIX_RANGE.prism, y) ? 'prism' : inYears(SIX_RANGE.hist, y) ? 'hist' : 'best';
+      if (src === 'best' && y > SIX_RANGE.best[1]) return none('No ' + y + ' maps for ' + PLANTS[plant] + ' yet. Pick the “Spring Index” plant model for ' + y + '.');
+    }
+    if (ak && (src === 'prism' || src === 'best')) return none('Alaska has NCEP maps only (2017–2025).');
+    if (src === 'ncep') {
+      if (!dailyOk) return none('NCEP daily maps' + (ak ? ' for Alaska' : plant !== 'average' ? ' for this plant' : '') + ' cover ' + dayStr(daily[0]) + ' to ' + dayStr(daily[1]) + '.' +
+        (plant !== 'average' && !ak && y > yearOf(daily[1]) ? ' Pick the “Spring Index” plant model for ' + y + '.' : ''));
+      return Object.assign(base, { layer: name + '_ncep' + (ak ? '_alaska' : ''), time: dayStr(Math.min(n, daily[1])), src: (ak ? 'Alaska daily' : 'Daily') + ' map for ' + mdy(n) });
+    }
+    if (src === 'hist') {
+      if (!inYears(histR, y)) return none('NCEP yearly maps cover ' + histR[0] + '–' + histR[1] + '.');
+      return Object.assign(base, { layer: name + '_ncep' + (ak ? '_alaska' : '') + '_historic', time: String(y), src: y + ' map (NCEP), places reached by ' + md(n), fullSrc: 'Whole-year ' + y + ' map (NCEP)' });
+    }
+    if (src === 'prism') {
+      if (!inYears(SIX_RANGE.prism, y)) return none('PRISM yearly maps cover ' + SIX_RANGE.prism[0] + '–' + SIX_RANGE.prism[1] + '.' +
+        (plant !== 'average' && y > SIX_RANGE.prism[1] ? ' Pick the “Spring Index” plant model for ' + y + '.' : ''));
+      return Object.assign(base, { layer: name + '_prism', time: String(y), src: y + ' map (PRISM), places reached by ' + md(n), fullSrc: 'Whole-year ' + y + ' map (PRISM)' });
+    }
+    base.label = s.name + ' (Spring Index)';
+    if (!inYears(SIX_RANGE.best, y)) return none('BEST yearly maps cover ' + SIX_RANGE.best[0] + '–' + SIX_RANGE.best[1] + '.');
+    return Object.assign(base, { layer: 'si-x:average_' + ev + '_best', time: String(y), src: y + ' map (BEST), places reached by ' + md(n), fullSrc: 'Whole-year ' + y + ' map (BEST)' });
+  }
+  // raster style: colour bins, transparent for no-data and (when cut is set) for days after the current one
+  function springSldBody(s) {
+    var entry = function (q, c, op) { return '<ColorMapEntry color="' + c + '" quantity="' + q + '" opacity="' + op + '"/>'; };
+    var e = [entry(s.bins === DOY_BINS ? 1 : -200, '#000000', 0)];
+    for (var i = 0; i < s.bins.length; i++) {
+      var stop = s.cut != null && s.bins[i][0] >= s.cut + 1;
+      e.push(entry(stop ? s.cut + 1 : s.bins[i][0], s.bins[i][1], 1));
+      if (stop) break;
+    }
+    e.push(entry(100000, '#000000', 0));
+    return '<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc">' +
+      '<NamedLayer><Name>' + s.layer + '</Name><UserStyle><FeatureTypeStyle><Rule><RasterSymbolizer><Opacity>1</Opacity>' +
+      '<ColorMap type="intervals">' + e.join('') + '</ColorMap></RasterSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>';
+  }
+  function springViewNow() {
+    var b = map.getBounds().pad(0.1), crs = map.options.crs;
+    var sw = crs.project(b.getSouthWest()), ne = crs.project(b.getNorthEast());
+    var p1 = map.project(b.getSouthWest()), p2 = map.project(b.getNorthEast());
+    var w = Math.abs(p2.x - p1.x), h = Math.abs(p1.y - p2.y), k = Math.min(1, 2048 / w, 2048 / h);
+    return { bounds: b, bbox: [sw.x, sw.y, ne.x, ne.y].map(function (v) { return v.toFixed(0); }).join(','),
+      w: Math.max(1, Math.round(w * k)), h: Math.max(1, Math.round(h * k)) };
+  }
+  function springUrl(s, v, useSld) {
+    var p = { SERVICE: 'WMS', VERSION: '1.1.1', REQUEST: 'GetMap', LAYERS: s.layer, FORMAT: 'image/png', TRANSPARENT: 'true',
+      SRS: 'EPSG:3857', BBOX: v.bbox, WIDTH: v.w, HEIGHT: v.h };
+    if (s.time) p.TIME = s.time;
+    if (s.elevation) p.ELEVATION = s.elevation;
+    if (useSld && !s.named) p.SLD_BODY = springSldBody(s); else p.STYLES = '';
+    return NPN_WMS + '?' + new URLSearchParams(p).toString();
+  }
+  // Loaded images are kept (up to 240) so going back over days already seen needs no new request.
+  // Across visits the browser's own cache applies, as far as the server's cache headers allow.
+  var imgCache = new Map();
+  function cacheImg(url) {
+    var img = imgCache.get(url);
+    if (img) { imgCache.delete(url); imgCache.set(url, img); return img; }
+    img = new Image(); img.src = url; imgCache.set(url, img);
+    if (imgCache.size > 240) imgCache.delete(imgCache.keys().next().value);
+    return img;
+  }
+  function hideSpring() { if (springOverlay) { map.removeLayer(springOverlay); springOverlay = null; } springShown = springPending = ''; }
+  function showSpring(url, bounds) {
+    if (!springOverlay) springOverlay = L.imageOverlay(url, bounds, { pane: 'spring', opacity: springOpacity, interactive: false }).addTo(map);
+    else { springOverlay.setBounds(bounds); springOverlay.setUrl(url); }
+    springShown = url;
+  }
+  // Load the image off screen and swap it in when it arrives, so playback never flashes blank.
+  function syncSpring() {
+    springFields();
+    if (!springOn()) { hideSpring(); renderSpringLegend(null); return; }
+    if (!springView) springView = springViewNow();
+    var s = springSource(springProd(), cur);
+    renderSpringLegend(s);
+    if (s.none) { hideSpring(); return; }
+    var useSld = springSld !== 'no' && !s.named, url = springUrl(s, springView, useSld), view = springView, seq = ++springSeq, day = cur;
+    if (url === springShown || url === springPending) return;
+    var hit = imgCache.get(url);
+    if (hit && hit.complete && hit.naturalWidth) { springDrawn = seq; showSpring(url, view.bounds); return; }
+    springPending = url;
+    var img = cacheImg(url);
+    var loaded = function () {
+      if (springPending === url) springPending = '';
+      if (useSld && springSld === 'unknown') { springSld = 'ok'; }
+      if (seq < springDrawn) return;           // a later day is already on screen
+      springDrawn = seq; showSpring(url, view.bounds);
+    };
+    var failed = function () {
+      imgCache.delete(url);
+      if (springPending === url) springPending = '';
+      if (useSld && springSld === 'unknown') {
+        // is it our style the server refuses, or is there no map for this day?
+        var plain = new Image();
+        plain.onload = function () { springSld = 'no'; syncSpring(); };
+        plain.onerror = function () { springFail(seq, day); };
+        plain.src = springUrl(s, view, false);
+      } else springFail(seq, day);
+    };
+    if (img.complete) { if (img.naturalWidth) loaded(); else failed(); }
+    else { img.addEventListener('load', loaded, { once: true }); img.addEventListener('error', failed, { once: true }); }
+  }
+  function springFail(seq, day) {
+    if (seq !== springSeq) return;
+    hideSpring();
+    if (!timer) setStatus('No ' + SEASON[springProd()].name.toLowerCase() + ' map for ' + dayStr(day) + ' (USA-NPN server unavailable, or nothing published for this date).', 'err');
+  }
+  function preloadSpring(n) {
+    if (!springOn() || !springView) return;
+    var s = springSource(springProd(), n); if (s.none) return;
+    cacheImg(springUrl(s, springView, springSld !== 'no' && !s.named));
+  }
+  // only show the plant and data choices that apply to the chosen layer
+  function springFields() {
+    var s = SEASON[springProd()], k = s && s.kind;
+    $('plantField').hidden = k !== 'doy';
+    $('ssrcField').hidden = k !== 'doy' && k !== 'anom';
+    $('srcGrid').hidden = $('plantField').hidden && $('ssrcField').hidden;
+    $('ssrc').querySelector('option[value="best"]').disabled = k === 'anom';
+    $('springExtra').hidden = !s;
+    $('seasonAbout').textContent = s ? s.about : 'Spring Index, growing degree days, temperature, precipitation and satellite green-up maps from the USA National Phenology Network.';
+  }
+
+  // key on the map, shown while a spring layer is on
+  var springCtl = L.control({ position: 'topright' });
+  springCtl.onAdd = function () { var d = L.DomUtil.create('div', 'sixLegend card'); d.hidden = true; L.DomEvent.disableClickPropagation(d); return d; };
+  springCtl.addTo(map);
+  function renderSpringLegend(s) {
+    var el = springCtl.getContainer(); if (!el) return;
+    el.hidden = !s; if (!s) return;
+    var h = '<b>' + esc(s.label) + '</b>';
+    if (s.none) { el.innerHTML = h + '<div class="src note">' + esc(s.none) + '</div>'; return; }
+    if (s.named || springSld === 'no') {
+      h += '<img alt="Legend" src="' + esc(NPN_WMS + '?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetLegendGraphic&FORMAT=image/png&LAYER=' + encodeURIComponent(s.layer)) + '">';
+      el.innerHTML = h + '<div class="src' + (/^Showing/.test(s.src) ? ' note' : '') + '">' + esc(springSld === 'no' && s.fullSrc ? s.fullSrc : s.src) + '</div>'; return;
+    }
+    var lower = function (i) { return i ? s.bins[i - 1][0] : -Infinity; };
+    h += '<div class="bar">' + s.bins.map(function (b, i) {
+      return '<i' + (s.cut != null && lower(i) > s.cut ? ' class="off"' : '') + ' style="background:' + b[1] + '" title="' + esc(b[2]) + '"></i>';
+    }).join('') + '</div>';
+    h += s.bins === DOY_BINS
+      ? '<div class="ticks m">' + DOY_TICKS.map(function (t) { return '<span>' + t + '</span>'; }).join('') + '</div>'
+      : '<div class="ticks"><span>Early</span><span>Average</span><span>Late</span></div>';
+    el.innerHTML = h + '<div class="src">' + esc(s.src) + '</div>';
+  }
+  $('springOp').addEventListener('input', function () {
+    springOpacity = this.value / 100; $('springOpOut').textContent = this.value + '%';
+    if (springOverlay) springOverlay.setOpacity(springOpacity);
+    savePrefs();
+  });
+  $('springOpOut').textContent = $('springOp').value + '%';
+  ['spring', 'plant', 'ssrc'].forEach(function (id) {
+    $(id).addEventListener('change', function () {
+      preloaded = {};
+      if (id === 'spring' && mode === 'obs' && springProd() !== 'off') { setMode('both'); return; }
+      syncSpring(); savePrefs(); writeHash();
+    });
+  });
+
+  // ---------- iNaturalist API client ----------
+  // Follows https://www.inaturalist.org/pages/api+recommended+practices :
+  //  * one request at a time, at most ~1 per second, with back-off on 429 / 5xx
+  //  * per_page=200 to keep the request count low
+  //  * id_above paging (order_by=id asc) instead of deep page numbers, and a stop at 20,000 results per species
+  //  * responses cached for the session so nothing is fetched twice
+  // Browsers do not let pages set a User-Agent header, so the app identifies itself
+  // through the Referer (this page's address) that the browser sends anyway.
+  var API = 'https://api.inaturalist.org/v1/';
+  var GAP_MS = 1000, MAX_RESULTS = 20000, PER_PAGE = 200;
+  var lastReqAt = 0, queue = Promise.resolve(), cache = new Map();
+  function inat(path, params, isStale) {
+    var url = API + path + '?' + new URLSearchParams(params).toString();
+    if (cache.has(url)) return Promise.resolve(cache.get(url));
+    var job = queue.then(async function () {
+      if (isStale && isStale()) return null;          // a newer request superseded this one; skip it
+      for (var attempt = 0; attempt < 4; attempt++) {
+        var wait = lastReqAt + GAP_MS - Date.now();
+        if (wait > 0) await sleep(wait);
+        if (isStale && isStale()) return null;
+        lastReqAt = Date.now();
+        var r = await fetch(url, { headers: { Accept: 'application/json' } });
+        if (r.status === 429 || r.status >= 500) { await sleep(Math.min(30000, 4000 * Math.pow(2, attempt))); continue; }
+        if (!r.ok) throw new Error('iNaturalist returned HTTP ' + r.status);
+        var json = await r.json();
+        if (cache.size > 300) cache.delete(cache.keys().next().value);
+        cache.set(url, json);
+        return json;
+      }
+      throw new Error('iNaturalist is busy right now (rate limited). Please try again in a minute.');
+    });
+    queue = job.catch(function () {});
+    return job;
+  }
+
+  // ---------- species list ----------
+  var BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+  var EYE = '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
+  var EYE_OFF = '<path d="M3 3l18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7c1.9 0 3.5-.6 4.9-1.4"/>';
+  var CROSS = '<path d="M6 6l12 12M18 6L6 18"/>';
+  var pop = $('colorPop'), colorFor = null;
+  function displayName(t) { return t.common || t.name || 'Unnamed'; }
+  function taxonUrl(t) { return t.file ? '' : t.id ? 'https://www.inaturalist.org/taxa/' + t.id : 'https://www.inaturalist.org/taxa/search?q=' + encodeURIComponent(t.name); }
+  function byUid(uid) { return taxa.filter(function (t) { return t.uid === uid; })[0]; }
+  function statText(t) {
+    if (t.status === 'loading') return 'Loading…';
+    if (!t.on) return 'Hidden';
+    if (query && t.failed === query.key) return 'Could not load';
+    if (t.loadedFor) return t.shown.toLocaleString() + ' sighting' + (t.shown === 1 ? '' : 's') + (t.capped ? ' (first ' + MAX_RESULTS.toLocaleString() + ')' : '') + (t.file ? ' · export file' : '');
+    return 'Not loaded yet';
+  }
+  function renderTaxa() {
+    var ul = $('taxaList');
+    $('popHome').appendChild(pop);          // keep the picker element alive while the list is rebuilt
+    ul.innerHTML = '';
+    taxa.forEach(function (t) {
+      var row = document.createElement('div'), url = safeUrl(taxonUrl(t)), nm = esc(displayName(t));
+      row.className = 'tx' + (t.on ? '' : ' off'); row.setAttribute('role', 'listitem'); row.dataset.uid = t.uid;
+      row.innerHTML =
+        '<button class="txColor" type="button" style="background:' + t.color + '" aria-label="Colour for ' + nm + '" aria-expanded="' + (colorFor === t.uid) + '"></button>' +
+        '<img class="thumb" alt="" src="' + esc(safeUrl(t.photo) || BLANK) + '">' +
+        '<div class="tname">' + (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener" title="Open on iNaturalist">' : '<span>') + '<b>' + nm + '</b>' + (url ? '</a>' : '</span>') +
+        '<small>' + (t.common && t.name ? '<i>' + esc(t.name) + '</i> · ' : '') + '<span class="txStat">' + esc(statText(t)) + '</span></small></div>' +
+        '<button class="icon txEye" type="button" aria-pressed="' + t.on + '" aria-label="' + (t.on ? 'Hide ' : 'Show ') + nm + '" title="' + (t.on ? 'Hide' : 'Show') + '">' +
+        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (t.on ? EYE : EYE_OFF) + '</svg></button>' +
+        '<button class="icon txDel" type="button" aria-label="Remove ' + nm + '" title="Remove">' +
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">' + CROSS + '</svg></button>';
+      ul.appendChild(row);
+      if (colorFor === t.uid) ul.appendChild(pop);
+    });
+    $('taxaCount').textContent = taxa.length ? taxa.length + ' of ' + MAX_TAXA : '';
+    $('taxaEmpty').hidden = taxa.length > 0;
+    var vis = taxa.filter(function (t) { return t.on; });
+    $('openLabel').textContent = vis.length ? displayName(vis[0]) + (vis.length > 1 ? ' +' + (vis.length - 1) : '') : 'Species & layers';
+    document.documentElement.style.setProperty('--obs', (vis[0] || taxa[0] || { color: PALETTE[0] }).color);
+    renderLegend(); updateLinks();
+  }
+  function updateStats() {
+    document.querySelectorAll('#taxaList .tx').forEach(function (row) {
+      var t = byUid(+row.dataset.uid); if (t) row.querySelector('.txStat').textContent = statText(t);
+    });
+  }
+  function fillTaxon(t, i) {      // complete a species' details from iNaturalist data
+    var changed = false;
+    if (!t.id && i.id) { t.id = i.id; changed = true; }
+    if (!t.name && i.name) { t.name = i.name; changed = true; }
+    if (i.common && i.common !== t.common) { t.common = i.common; changed = true; }
+    if (!t.rank && i.rank) t.rank = i.rank;
+    if (!t.rankLevel && i.rankLevel) t.rankLevel = i.rankLevel;
+    if (!t.photo && i.photo) { t.photo = i.photo; changed = true; }
+    if (changed) { renderTaxa(); savePrefs(); writeHash(); }
+  }
+  function toggleTaxon(t) {
+    t.on = !t.on;
+    var wasLoading = t.status === 'loading';
+    rebuild(); renderTaxa(); savePrefs(); writeHash();
+    if (!t.on && wasLoading) restartPump();
+    else if (t.on && !query) loadAll();
+    else if (t.on && !working) pump();
+  }
+  function removeTaxon(t) {
+    var wasLoading = t.status === 'loading';
+    taxa.splice(taxa.indexOf(t), 1);
+    if (colorFor === t.uid) colorFor = null;
+    rebuild(); renderTaxa(); savePrefs(); writeHash();
+    if (wasLoading) restartPump();
+    if (!taxa.length) setStatus('Add a species to see its sightings.');
+  }
+  $('taxaList').addEventListener('click', function (e) {
+    var row = e.target.closest && e.target.closest('.tx'); if (!row) return;
+    var t = byUid(+row.dataset.uid); if (!t) return;
+    if (e.target.closest('.txColor')) { colorFor = colorFor === t.uid ? null : t.uid; renderTaxa(); if (colorFor) syncPicker(); }
+    else if (e.target.closest('.txEye')) toggleTaxon(t);
+    else if (e.target.closest('.txDel')) removeTaxon(t);
+  });
+
+  // map key, shown when two or more species are visible
+  var legendCtl = L.control({ position: 'topright' });
+  legendCtl.onAdd = function () { var d = L.DomUtil.create('div', 'taxaLegend card'); L.DomEvent.disableClickPropagation(d); return d; };
+  legendCtl.addTo(map);
+  function renderLegend() {
+    var el = legendCtl.getContainer(); if (!el) return;
+    var vis = taxa.filter(function (t) { return t.on; });
+    el.hidden = vis.length < 2 || mode === 'snow';
+    el.innerHTML = vis.map(function (t) { return '<div><i style="background:' + t.color + '"></i>' + esc(displayName(t)) + '</div>'; }).join('');
+  }
+
+  // ---------- species search ----------
+  function taxonFromApi(t) {
+    return { id: t.id, name: t.name, common: t.preferred_common_name || '', rank: t.rank, rankLevel: t.rank_level,
+      photo: t.default_photo ? t.default_photo.square_url : '', count: t.observations_count };
+  }
+  var searchSeq = 0, searchTimer = null, results = [], active = -1;
+  var input = $('taxonSearch'), list = $('results');
+  function showList(on) { list.className = on ? 'show' : ''; input.setAttribute('aria-expanded', on ? 'true' : 'false'); }
+  function renderResults(note) {
+    list.innerHTML = '';
+    if (note) { list.innerHTML = '<li class="note">' + esc(note) + '</li>'; showList(true); return; }
+    results.forEach(function (t, i) {
+      var li = document.createElement('li'), have = taxa.some(function (x) { return x.id === t.id; });
+      li.id = 'opt' + i; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', i === active ? 'true' : 'false');
+      li.innerHTML = '<img class="thumb" alt="" src="' + esc(safeUrl(t.photo)) + '"><div class="tname"><b>' + esc(t.common || t.name) + '</b>' +
+        (t.common ? '<i>' + esc(t.name) + '</i> · ' : '') + '<small>' + esc(t.rank || '') + (t.count ? ' · ' + t.count.toLocaleString() + ' obs' : '') +
+        (have ? ' · <b>on map</b>' : '') + '</small></div>';
+      li.addEventListener('mousedown', function (e) { e.preventDefault(); choose(i); });
+      list.appendChild(li);
+    });
+    showList(results.length > 0);
+    if (active >= 0) input.setAttribute('aria-activedescendant', 'opt' + active); else input.removeAttribute('aria-activedescendant');
+  }
+  function choose(i) {
+    var r = results[i]; if (!r) return;
+    input.value = ''; results = []; showList(false); input.blur();
+    var ex = taxa.filter(function (t) { return t.id && t.id === r.id; })[0];
+    if (ex) { if (!ex.on) toggleTaxon(ex); else setStatus(displayName(ex) + ' is already on the map.'); return; }
+    if (taxa.length >= MAX_TAXA) { setStatus('Up to ' + MAX_TAXA + ' species at a time — remove one first.', 'err'); return; }
+    taxa.push(makeTaxon(r));
+    renderTaxa(); savePrefs(); writeHash();
+    if (mode === 'snow') setMode('both');     // picking a species means you want to see it
+    if (!query) loadAll(); else if (!working) pump();
+  }
+  input.addEventListener('input', function () {
+    var q = input.value.trim(), seq = ++searchSeq;
+    clearTimeout(searchTimer);
+    if (q.length < 2) { results = []; showList(false); return; }
+    renderResults('Searching…');
+    searchTimer = setTimeout(function () {                // debounce so typing does not fire a request per key
+      inat('taxa/autocomplete', { q: q, per_page: 10, is_active: true, locale: navigator.language || 'en' }, function () { return seq !== searchSeq; })
+        .then(function (j) {
+          if (!j || seq !== searchSeq) return;
+          results = (j.results || []).map(taxonFromApi); active = results.length ? 0 : -1;
+          if (!results.length) renderResults('No matching taxa.'); else renderResults();
+        })
+        .catch(function (e) { if (seq === searchSeq) renderResults(e.message); });
+    }, 450);
+  });
+  input.addEventListener('keydown', function (e) {
+    if (!results.length) return;
+    if (e.key === 'ArrowDown') { active = (active + 1) % results.length; renderResults(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { active = (active - 1 + results.length) % results.length; renderResults(); e.preventDefault(); }
+    else if (e.key === 'Enter') { choose(Math.max(0, active)); e.preventDefault(); }
+    else if (e.key === 'Escape') { showList(false); }
+  });
+  input.addEventListener('blur', function () { setTimeout(function () { showList(false); }, 120); });
+  input.addEventListener('focus', function () { if (results.length) showList(true); });
+
+  // ---------- observations ----------
+  function popupHtml(o) {
+    var img = safeUrl(o.photo), uri = safeUrl(o.uri), t = o.tx || {};
+    return '<div class="pop">' +
+      (img ? '<img src="' + esc(img) + '" alt="" loading="lazy">' : '') +
+      '<div><b><i class="pdot" style="background:' + (t.color || '#888') + '"></i>' + esc(o.common || o.sci || displayName(t)) + '</b>' +
+      (o.common && o.sci ? '<br><i>' + esc(o.sci) + '</i>' : '') + '</div>' +
+      '<div class="meta">' + esc(dayLabel(o.day)) + (o.user ? ' · @' + esc(o.user) : '') + (o.place ? '<br>' + esc(o.place) : '') +
+      (o.obscured ? '<br><i>Location obscured by iNaturalist (≈ ±20 km)</i>' : '') +
+      (o.attribution ? '<br>Photo ' + esc(o.attribution) : '') + '</div>' +
+      (uri ? '<a class="go" href="' + esc(uri) + '" target="_blank" rel="noopener">Open observation on iNaturalist ↗</a>' : '') +
+      '</div>';
+  }
+  function resetTimeline() {
+    start = dayNum($('d1').value); end = dayNum($('d2').value);
+    cur = Math.min(Math.max(cur, start), end);
+    $('slider').max = end - start;
+  }
+  // Combine the visible species into one set of dots. An observation found under two
+  // species on the list (e.g. a genus and one of its species) is drawn once, in the
+  // colour of the more specific one.
+  function rebuild() {
+    var best = new Map();
+    taxa.forEach(function (t) {
+      t.counts = {}; t.shown = 0;
+      if (!t.on) return;
+      var lvl = t.file ? 1000 : (t.rankLevel || RANK_LEVEL[t.rank] || 100);
+      t.rows.forEach(function (r) { var b = best.get(r.id); if (!b || lvl < b.lvl) best.set(r.id, { r: r, t: t, lvl: lvl }); });
+    });
+    obsLayer.clearLayers(); obs = []; counts = {}; countsDoy = {};
+    taxa.forEach(function (t) { t.countsDoy = {}; });
+    best.forEach(function (v) {
+      var r = v.r; r.tx = v.t; r.doy = doyOf(r.day);
+      countsDoy[r.doy] = (countsDoy[r.doy] || 0) + 1; v.t.countsDoy[r.doy] = (v.t.countsDoy[r.doy] || 0) + 1;
+      if (!r.marker) { r.marker = L.circleMarker([r.lat, r.lon], { renderer: obsRenderer, radius: 4 }); r.marker.bindPopup(function () { return popupHtml(r); }, { maxWidth: 260 }); }
+      obs.push(r); counts[r.day] = (counts[r.day] || 0) + 1; v.t.counts[r.day] = (v.t.counts[r.day] || 0) + 1; v.t.shown++;
+    });
+    update(); updateStats();
+  }
+  function fromApi(o) {
+    if (!o.observed_on || !o.geojson) return null;
+    var c = o.geojson.coordinates, p = o.photos && o.photos[0], t = o.taxon || {};
+    return { id: o.id, day: dayNum(o.observed_on), lat: c[1], lon: c[0], uri: o.uri || ('https://www.inaturalist.org/observations/' + o.id),
+      photo: p && p.url ? p.url.replace('/square.', '/small.') : '', attribution: p ? p.attribution : '',
+      place: o.place_guess || '', obscured: !!o.obscured, user: o.user ? o.user.login : '',
+      sci: t.name || '', common: t.preferred_common_name || '' };
+  }
+  function plainRow(o) { var c = Object.assign({}, o); delete c.marker; delete c.tx; return c; }
+
+  // ---------- saved observations (IndexedDB, this browser only) ----------
+  // A finished load is saved per species so the same query does not go back to iNaturalist.
+  // Saved copies expire: 6 hours when the date range reaches into the last 30 days
+  // (new sightings and identifications still arrive), 7 days for older ranges.
+  // A saved copy for a larger map area also answers a query for any area inside it.
+  var DB_NAME = 'snowinatmap', STORE = 'queries', MAX_SAVED = 60, dbPromise = null;
+  function idb(req) { return new Promise(function (res, rej) { req.onsuccess = function () { res(req.result); }; req.onerror = function () { rej(req.error); }; }); }
+  function openDb() {
+    if (!dbPromise) dbPromise = new Promise(function (res, rej) {
+      try {
+        var r = indexedDB.open(DB_NAME, 1);
+        r.onupgradeneeded = function () { r.result.createObjectStore(STORE, { keyPath: 'key' }).createIndex('base', 'base'); };
+        r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); };
+      } catch (e) { rej(e); }
+    });
+    return dbPromise;
+  }
+  function covers(a, b) { return !a || (!!b && a.s <= b.s && a.w <= b.w && a.n >= b.n && a.e >= b.e); }
+  function inBox(o, b) { return !b || (o.lat >= b.s && o.lat <= b.n && o.lon >= b.w && o.lon <= b.e); }
+  async function findSaved(base, box) {
+    var d = await openDb(), now = Date.now();
+    var all = await idb(d.transaction(STORE).objectStore(STORE).index('base').getAll(base));
+    return all.filter(function (e) { return now - e.savedAt < e.ttl && covers(e.box, box); })
+      .sort(function (x, y) { return y.savedAt - x.savedAt; })[0] || null;
+  }
+  async function putSaved(entry) {
+    var d = await openDb();
+    await idb(d.transaction(STORE, 'readwrite').objectStore(STORE).put(entry));
+    var all = await idb(d.transaction(STORE).objectStore(STORE).getAll()), now = Date.now();
+    all.sort(function (x, y) { return y.savedAt - x.savedAt; });
+    var st = d.transaction(STORE, 'readwrite').objectStore(STORE);
+    all.forEach(function (e, i) { if (i >= MAX_SAVED || now - e.savedAt >= e.ttl) st.delete(e.key); });
+  }
+  function ago(ms) {
+    var m = Math.round(ms / 60000);
+    return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago';
+  }
+  $('clearSaved').addEventListener('click', async function () {
+    try { var d = await openDb(); await idb(d.transaction(STORE, 'readwrite').objectStore(STORE).clear()); cache.clear(); setStatus('Saved observations cleared.'); }
+    catch (e) { setStatus('Could not clear saved data: ' + e.message, 'err'); }
+  });
+
+  // ---------- "search this area" ----------
+  var loadedBox = null;      // area covered by the current data (null = everywhere)
+  // the query area is padded 10% beyond the view so small pans or a restored view stay inside it
+  function boxOf(b, padFrac) { if (padFrac) b = b.pad(padFrac); return { s: +b.getSouth().toFixed(4), w: +b.getWest().toFixed(4), n: +b.getNorth().toFixed(4), e: +b.getEast().toFixed(4) }; }
+  function checkArea() {
+    var need = mode !== 'snow' && $('inView').checked && !loading && loadedBox && !covers(loadedBox, boxOf(map.getBounds()));
+    $('searchArea').hidden = !need;
+  }
+  $('searchArea').addEventListener('click', function () { loadAll(); });
+  $('inView').addEventListener('change', function () { savePrefs(); checkArea(); });
+
+  // ---------- loading ----------
+  // One query (dates, quality, area) is shared by all species; each species is then
+  // fetched — or read from its saved copy — one after another through the throttled queue.
+  var loadSeq = 0, loading = false, working = false, restart = false, query = null, forceFor = null;
+  function setLoading(on) { loading = on; $('load').textContent = on ? 'Stop loading' : 'Load observations'; }
+  function buildQuery() {
+    var d1 = $('d1').value, d2 = $('d2').value;
+    if (!d1 || !d2 || dayNum(d2) < dayNum(d1)) return null;
+    var w = +$('win').value, all = $('years').value === 'all';
+    var params = { geo: true, per_page: PER_PAGE, order_by: 'id', order: 'asc', locale: navigator.language || 'en' };
+    if (all) { var m = monthsOf(dayNum(d1) - w, dayNum(d2) + w); if (m) params.month = m; }      // every year, same months
+    else { params.d1 = dayStr(dayNum(d1) - w); params.d2 = dayStr(dayNum(d2) + w); }
+    if ($('quality').value === 'research') params.quality_grade = 'research';
+    if ($('quality').value === 'verifiable') params.verifiable = true;
+    var box = $('inView').checked ? boxOf(map.getBounds(), 0.1) : null;
+    return { params: params, box: box, all: all, key: JSON.stringify([params, box]) };
+  }
+  // the months (1–12) a span of days touches, as iNaturalist's month filter; '' for a year or more
+  function monthsOf(a, b) {
+    if (b - a >= 365) return '';
+    var m = {};
+    for (var d = a; d <= b; d++) m[new Date(d * DAY).getUTCMonth() + 1] = 1;
+    return Object.keys(m).map(Number).sort(function (x, y) { return x - y; }).join(',');
+  }
+  function loadAll(opts) {
+    var q = buildQuery(); if (!q) { setStatus('Pick a valid date range.', 'err'); return; }
+    setPlaying(false); preloaded = {};
+    query = q; loadedBox = q.box; forceFor = opts && opts.force ? q.key : null;
+    resetTimeline();
+    taxa.forEach(function (t) { if (!t.file) { t.rows = []; t.loadedFor = null; t.failed = null; t.error = ''; t.fromSaved = null; t.capped = false; } });
+    $('refresh').hidden = true; $('searchArea').hidden = true;
+    rebuild(); renderTaxa(); updateLinks(); writeHash();
+    restartPump();
+  }
+  function restartPump() { loadSeq++; if (working) restart = true; else pump(); }
+  function pending() {
+    return query ? taxa.filter(function (t) { return t.on && !t.file && t.loadedFor !== query.key && t.failed !== query.key; }) : [];
+  }
+  async function pump() {
+    if (!query) return;
+    working = true; var seq = loadSeq, done = 0, todo;
+    setLoading(true); $('searchArea').hidden = true;
+    try {
+      while (seq === loadSeq && (todo = pending()).length) { await loadTaxon(todo[0], seq, done, done + todo.length); done++; }
+    } finally {
+      working = false;
+      if (restart) { restart = false; pump(); }
+      else if (seq === loadSeq) { setLoading(false); setProgress(null); finalStatus(); checkArea(); }
+    }
+  }
+  async function loadTaxon(t, seq, idx, n) {
+    var q = query, params = Object.assign({}, q.params), box = q.box;
+    var keyFor = function (x) {
+      var k = Object.assign({}, q.params);
+      if (x.id) k.taxon_id = x.id; else k.taxon_name = x.name.toLowerCase();
+      return 'v1|' + new URLSearchParams(k).toString();
+    };
+    var base = keyFor(t), label = displayName(t) + (n > 1 ? ' (' + (idx + 1) + ' of ' + n + ')' : '');
+    if (t.id) params.taxon_id = t.id; else params.taxon_name = t.name;
+    if (box) { params.swlat = box.s; params.swlng = box.w; params.nelat = box.n; params.nelng = box.e; }
+    t.status = 'loading'; t.rows = []; t.fromSaved = null; t.capped = false; updateStats();
+    try {
+      if (forceFor !== q.key) {
+        var hit = null;
+        try { hit = await findSaved(base, box); } catch (e) { hit = null; }
+        if (seq !== loadSeq) return;
+        if (hit) {
+          if (hit.taxon) fillTaxon(t, hit.taxon);
+          t.rows = hit.rows.filter(function (o) { return inBox(o, box); }).map(function (o) { return Object.assign({}, o); });
+          t.loadedFor = q.key; t.fromSaved = hit.savedAt;
+          return;
+        }
+      }
+      setStatus('Loading ' + label + ' from iNaturalist…', 'busy'); setProgress(0);
+      var lastId = 0, got = 0, total = null;
+      while (got < MAX_RESULTS) {
+        params.id_above = lastId;
+        var j = await inat('observations', params, function () { return seq !== loadSeq; });
+        if (!j || seq !== loadSeq) return;
+        var res = j.results || [];
+        if (total === null) total = j.total_results || 0;
+        res.forEach(function (o) {
+          lastId = Math.max(lastId, o.id);
+          var row = fromApi(o); if (row) t.rows.push(row);
+          // learn the species' id / photo from the results rather than spending an extra request
+          var ot = o.taxon;
+          if (ot && ((!t.id && t.name && ot.name && ot.name.toLowerCase() === t.name.toLowerCase()) || (t.id && ot.id === t.id && (!t.photo || !t.rankLevel))))
+            fillTaxon(t, { id: ot.id, name: ot.name, common: ot.preferred_common_name, rank: ot.rank, rankLevel: ot.rank_level,
+              photo: ot.default_photo ? ot.default_photo.square_url : '' });
+        });
+        got += res.length;
+        rebuild();
+        var target = Math.min(total, MAX_RESULTS);
+        setProgress(target ? got / target : 1);
+        setStatus('Loading ' + label + ': ' + got.toLocaleString() + ' of ' + target.toLocaleString() + '…', 'busy');
+        if (res.length < PER_PAGE) break;
+      }
+      t.loadedFor = q.key; t.capped = total > MAX_RESULTS;
+      if (!t.capped) {     // only complete results are saved
+        var recent = q.all || dayNum(q.params.d2) >= todayNum() - 30;
+        var saved = { box: box, savedAt: Date.now(), ttl: (q.all ? 24 : recent ? 6 : 168) * 3600000,
+          taxon: t.id ? { id: t.id, name: t.name, common: t.common, rank: t.rank, rankLevel: t.rankLevel, photo: t.photo } : null,
+          rows: t.rows.map(plainRow) };
+        // saved under the key it was asked by and, once the taxon id is known, under the id too
+        [base, keyFor(t)].filter(function (k, i, a) { return a.indexOf(k) === i; }).reduce(function (pr, k) {
+          return pr.then(function () { return putSaved(Object.assign({ key: k + '|' + JSON.stringify(box), base: k }, saved)); });
+        }, Promise.resolve()).catch(function () { /* storage unavailable or full */ });
+      }
+    } catch (e) {
+      if (seq === loadSeq) { t.failed = q.key; t.error = e.message; }
+    } finally {
+      if (t.status === 'loading') t.status = '';
+      rebuild();
+    }
+  }
+  function finalStatus() {
+    var vis = taxa.filter(function (t) { return t.on; }), api = vis.filter(function (t) { return !t.file; });
+    if (!taxa.length) { setStatus('Add a species to see its sightings.'); return; }
+    if (!vis.length) { setStatus('All species are hidden.'); return; }
+    var failed = api.filter(function (t) { return query && t.failed === query.key; });
+    var capped = api.filter(function (t) { return t.capped; }), saved = api.filter(function (t) { return t.fromSaved; });
+    var n = obs.length, who = vis.length === 1 ? displayName(vis[0]) : vis.length + ' species';
+    var msg = n ? n.toLocaleString() + ' sighting' + (n === 1 ? '' : 's') + ' of ' + who + (query && query.all ? ' from every year' : '') + ' loaded' : 'No sightings with a location for these dates';
+    if (saved.length) msg += saved.length === api.length
+      ? ' from your saved copy (' + ago(Date.now() - Math.min.apply(null, saved.map(function (t) { return t.fromSaved; }))) + ')'
+      : ' (' + saved.length + ' from your saved copy)';
+    msg += '.';
+    if (capped.length) msg += ' Stopped at ' + MAX_RESULTS.toLocaleString() + ' for ' + capped.map(displayName).join(', ') + ' — narrow the dates or area, use “All at once → iNaturalist points”, or an export.';
+    if (failed.length) msg += ' Could not load ' + failed.map(displayName).join(', ') + ': ' + failed[0].error;
+    setStatus(msg, capped.length || failed.length ? 'err' : '');
+    $('refresh').hidden = !saved.length;
+  }
+  $('refresh').addEventListener('click', function () { loadAll({ force: true }); });
+  $('load').addEventListener('click', function () {
+    var mobile = matchMedia('(max-width: 900px)').matches;
+    if (mode === 'snow') { setMode('both'); if (loading) { if (mobile) togglePanel(false); return; } }
+    if (loading) {
+      loadSeq++; restart = false; setLoading(false); setProgress(null); loadedBox = null;
+      taxa.forEach(function (t) { if (t.status === 'loading') t.status = ''; }); updateStats();
+      setStatus(obs.length.toLocaleString() + ' sightings loaded (stopped).'); return;
+    }
+    if (!taxa.length) { setStatus('Add a species first.', 'err'); $('taxonSearch').focus(); return; }
+    loadAll();
+    if (mobile) togglePanel(false);
+  });
+
+  // ---------- date presets ----------
+  $('presets').addEventListener('click', function (e) {
+    var p = e.target.getAttribute && e.target.getAttribute('data-p'); if (!p) return;
+    var t = todayNum(), y = new Date().getFullYear();
+    if (p === '30') { $('d1').value = dayStr(t - 30); $('d2').value = dayStr(t); }
+    if (p === '90') { $('d1').value = dayStr(t - 90); $('d2').value = dayStr(t); }
+    if (p === 'year') { $('d1').value = y + '-01-01'; $('d2').value = dayStr(t); }
+    if (p === 'lastyear') { $('d1').value = (y - 1) + '-01-01'; $('d2').value = (y - 1) + '-12-31'; }
+    updateLinks();
+  });
+  ['d1', 'd2', 'quality'].forEach(function (id) { $(id).addEventListener('change', updateLinks); });
+
+  // ---------- iNaturalist export (zip or csv) ----------
+  function parseCSV(text) {
+    var rows = [], row = [], f = '', q = false, i = 0, ch;
+    if (text.charCodeAt(0) === 0xFEFF) i = 1;
+    for (; i < text.length; i++) {
+      ch = text[i];
+      if (q) {
+        if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch;
+      } else if (ch === '"') q = true;
+      else if (ch === ',') { row.push(f); f = ''; }
+      else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(f); f = ''; if (row.length > 1 || row[0] !== '') rows.push(row); row = []; }
+      else f += ch;
+    }
+    if (f !== '' || row.length) { row.push(f); rows.push(row); }
+    return rows;
+  }
+  async function loadFile(file) {
+    setStatus('Reading ' + file.name + '…', 'busy');
+    try {
+      if (taxa.length >= MAX_TAXA) throw new Error('the list is full (' + MAX_TAXA + ' species) — remove one first');
+      var text;
+      if (/\.zip$/i.test(file.name)) {
+        var z = await JSZip.loadAsync(file);
+        var entry = Object.keys(z.files).filter(function (n) { return /\.csv$/i.test(n) && !z.files[n].dir; })[0];
+        if (!entry) throw new Error('no .csv found inside the zip');
+        text = await z.files[entry].async('string');
+      } else text = await file.text();
+      var table = parseCSV(text), head = (table.shift() || []).map(function (h) { return h.trim().toLowerCase(); });
+      var ix = function (n) { return head.indexOf(n); };
+      var iId = ix('id'), iDate = ix('observed_on'), iLat = ix('latitude'), iLon = ix('longitude');
+      if (iId < 0 || iDate < 0 || iLat < 0 || iLon < 0) throw new Error('the file needs id, observed_on, latitude and longitude columns');
+      var iUrl = ix('url'), iImg = ix('image_url'), iPlace = ix('place_guess'), iObs = ix('coordinates_obscured'),
+        iSci = ix('scientific_name'), iCom = ix('common_name'), iUser = ix('user_login');
+      var col = function (r, i) { return i >= 0 ? (r[i] || '') : ''; };
+      var rows = [], skipped = 0, lo = Infinity, hi = -Infinity;
+      table.forEach(function (r) {
+        var lat = parseFloat(r[iLat]), lon = parseFloat(r[iLon]), d = (r[iDate] || '').slice(0, 10);
+        if (!isFinite(lat) || !isFinite(lon) || !/^\d{4}-\d{2}-\d{2}$/.test(d)) { skipped++; return; }
+        var day = dayNum(d); lo = Math.min(lo, day); hi = Math.max(hi, day);
+        rows.push({ id: +r[iId] || r[iId], day: day, lat: lat, lon: lon, uri: col(r, iUrl) || ('https://www.inaturalist.org/observations/' + r[iId]),
+          photo: col(r, iImg), place: col(r, iPlace), obscured: /^true$/i.test(col(r, iObs)),
+          sci: col(r, iSci), common: col(r, iCom), user: col(r, iUser) });
+      });
+      if (!rows.length) throw new Error('no rows with a date and coordinates');
+      // the export becomes its own entry in the species list, with its own colour
+      var t = makeTaxon({ common: file.name.replace(/\.(zip|csv)$/i, ''), file: true });
+      t.rows = rows; t.loadedFor = 'file'; taxa.push(t);
+      $('d1').value = dayStr(lo); $('d2').value = dayStr(hi); cur = lo;
+      if (mode === 'snow') setMode('both');
+      loadAll();      // other species reload (or come from their saved copies) for the file's dates
+      if (skipped) setTimeout(function () { setStatus(skipped + ' rows in ' + file.name + ' had no date or location and were skipped.'); }, 50);
+    } catch (e) { setStatus('Could not read file: ' + e.message, 'err'); }
+  }
+  $('file').addEventListener('change', function () { if (this.files[0]) loadFile(this.files[0]); this.value = ''; });
+
+  // ---------- source links ----------
+  function inatQuery() {
+    var p = new URLSearchParams(), on = taxa.filter(function (t) { return t.on && !t.file; });
+    var ids = on.filter(function (t) { return t.id; }).map(function (t) { return t.id; });
+    if (ids.length) p.set('taxon_ids', ids.join(','));
+    else if (on[0]) p.set('taxon_name', on[0].name);
+    p.set('d1', $('d1').value); p.set('d2', $('d2').value);
+    if ($('quality').value === 'research') p.set('quality_grade', 'research');
+    if ($('quality').value === 'verifiable') p.set('verifiable', 'true');
+    return p.toString();
+  }
+  function updateLinks() {
+    $('srcInat').href = 'https://www.inaturalist.org/observations?' + inatQuery() + '&subview=map';
+    $('exportLink').href = 'https://www.inaturalist.org/observations/export?' + inatQuery();
+    var d = new Date(cur * DAY), p = product();
+    var nsa = 'https://www.nohrsc.noaa.gov/nsa/index.html?region=National&year=' + d.getUTCFullYear() + '&month=' + (d.getUTCMonth() + 1) + '&day=' + d.getUTCDate() + '&units=e';
+    var ymd = dayStr(cur).replace(/-/g, '');
+    $('srcNohrsc').href = nsa;
+    $('nohrscLink').href = NATIONAL_JPG[p]
+      ? 'https://www.nohrsc.noaa.gov/snow_model/images/full/National/' + p + '/' + ymd.slice(0, 6) + '/' + p + '_' + ymd + '05_National.jpg'
+      : nsa;
+  }
+
+  // ---------- per-species colour picker ----------
+  // Built from sliders + hex field, so it works the same everywhere
+  // (Android's native <input type=color> only offers a fixed palette).
+  function hexToHsl(hex) {
+    var n = parseInt(hex.slice(1), 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, h = 0, sat = 0, d = mx - mn;
+    if (d) {
+      sat = d / (1 - Math.abs(2 * l - 1));
+      h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      h *= 60;
+    }
+    return [Math.round(h) % 360, Math.round(sat * 100), Math.round(l * 100)];
+  }
+  function hslToHex(h, sat, l) {
+    sat /= 100; l /= 100;
+    var k = function (n) { return (n + h / 30) % 12; }, a = sat * Math.min(l, 1 - l);
+    var f = function (n) { return Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)))).toString(16).padStart(2, '0'); };
+    return '#' + f(0) + f(8) + f(4);
+  }
+  function normHex(v) {
+    v = String(v).trim().toLowerCase(); if (v[0] !== '#') v = '#' + v;
+    if (/^#[0-9a-f]{3}$/.test(v)) v = '#' + v[1] + v[1] + v[2] + v[2] + v[3] + v[3];
+    return /^#[0-9a-f]{6}$/.test(v) ? v : null;
+  }
+  function paintPicker(h, sat, l) {
+    var hues = []; for (var i = 0; i <= 360; i += 30) hues.push('hsl(' + i + ',' + sat + '%,' + l + '%)');
+    $('pkH').style.background = 'linear-gradient(to right,' + hues.join(',') + ')';
+    $('pkS').style.background = 'linear-gradient(to right,hsl(' + h + ',0%,' + l + '%),hsl(' + h + ',100%,' + l + '%))';
+    $('pkL').style.background = 'linear-gradient(to right,#000,hsl(' + h + ',' + sat + '%,50%),#fff)';
+  }
+  $('swatches').innerHTML = SWATCHES.map(function (c) { return '<button class="sw" type="button" data-c="' + c + '" style="background:' + c + '" aria-label="Colour ' + c + '"></button>'; }).join('');
+  function syncPicker(from) {
+    var t = byUid(colorFor); if (!t) return;
+    var c = t.color;
+    $('popTitle').textContent = 'Colour for ' + displayName(t);
+    pop.style.setProperty('--pick', c);
+    document.querySelectorAll('#swatches .sw').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-c') === c.toLowerCase() ? 'true' : 'false'); });
+    var hsl = from === 'slider' ? [+$('pkH').value, +$('pkS').value, +$('pkL').value] : hexToHsl(c);
+    if (from !== 'slider') { $('pkH').value = hsl[0]; $('pkS').value = hsl[1]; $('pkL').value = hsl[2]; }
+    if (from !== 'hex') { $('pkHex').value = c; $('pkHex').classList.remove('bad'); }
+    paintPicker(hsl[0], hsl[1], hsl[2]);
+  }
+  function setColor(c, from) {
+    var t = byUid(colorFor); if (!t) return;
+    t.color = c;
+    var sw = document.querySelector('.tx[data-uid="' + t.uid + '"] .txColor'); if (sw) sw.style.background = c;
+    var first = taxa.filter(function (x) { return x.on; })[0];
+    if (first) document.documentElement.style.setProperty('--obs', first.color);
+    syncPicker(from); renderLegend(); savePrefs(); writeHash(); update();
+  }
+  $('swatches').addEventListener('click', function (e) { var c = e.target.getAttribute && e.target.getAttribute('data-c'); if (c) setColor(c); });
+  ['pkH', 'pkS', 'pkL'].forEach(function (id) {
+    $(id).addEventListener('input', function () { setColor(hslToHex(+$('pkH').value, +$('pkS').value, +$('pkL').value), 'slider'); });
+  });
+  $('pkHex').addEventListener('input', function () {
+    var c = normHex(this.value); this.classList.toggle('bad', !c && this.value.length > 0);
+    if (c) setColor(c, 'hex');
+  });
+  $('pkHex').addEventListener('blur', function () { var t = byUid(colorFor); if (t) this.value = t.color; this.classList.remove('bad'); });
+  $('popDone').addEventListener('click', function () { colorFor = null; renderTaxa(); });
+
+  // ---------- drawing ----------
+  // allYears: the loaded sightings come from every year and are matched to the timeline by day of year.
+  // obsShow 'all': draw every loaded sighting at once, ignoring the slider.
+  function allYears() { return !!(query && query.all); }
+  // days between a sighting and the current day (by day of year when sightings span every year)
+  function distOf(o) {
+    if (!allYears()) return Math.abs(o.day - cur);
+    var d = Math.abs(o.doy - doyOf(cur)); return Math.min(d, 365 - d);
+  }
+  function countAt(d, t) {
+    if (allYears()) { var k = doyOf(d); return (t ? t.countsDoy : countsDoy)[k] || 0; }
+    return (t ? t.counts : counts)[d] || 0;
+  }
+  function useTiles() { return obsShow === 'all' && $('drawAs').value !== 'dots'; }
+  function obsFields() {
+    var all = obsShow === 'all', tiles = useTiles();
+    document.querySelectorAll('#obsShow button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-v') === obsShow ? 'true' : 'false'); });
+    $('winField').hidden = all; $('drawField').hidden = !all;
+    $('fadeField').hidden = all; $('dotField').hidden = $('obscField').hidden = tiles;
+    $('yearsNote').hidden = $('years').value !== 'all';
+  }
+
+  // iNaturalist's own map tiles (points, grid, heatmap): every matching sighting, no download limit
+  var inatTiles = {};
+  function tileParams(t) {
+    var p = new URLSearchParams(), d1 = $('d1').value, d2 = $('d2').value, w = +$('win').value;
+    if (t.id) p.set('taxon_id', t.id); else p.set('taxon_name', t.name);
+    p.set('color', t.color);
+    if ($('years').value === 'all') { var m = d1 && d2 ? monthsOf(dayNum(d1) - w, dayNum(d2) + w) : ''; if (m) p.set('month', m); }
+    else { if (d1) p.set('d1', d1); if (d2) p.set('d2', d2); }
+    if ($('quality').value === 'research') p.set('quality_grade', 'research');
+    if ($('quality').value === 'verifiable') p.set('verifiable', 'true');
+    return p.toString();
+  }
+  function syncInatTiles() {
+    var want = {};
+    if (mode !== 'snow' && useTiles()) taxa.forEach(function (t) {
+      if (t.on && !t.file && (t.id || t.name)) want[t.uid] = 'https://api.inaturalist.org/v1/' + $('drawAs').value + '/{z}/{x}/{y}.png?' + tileParams(t);
+    });
+    Object.keys(inatTiles).forEach(function (k) { if (inatTiles[k].url !== want[k]) { map.removeLayer(inatTiles[k].layer); delete inatTiles[k]; } });
+    Object.keys(want).forEach(function (k) {
+      if (inatTiles[k]) return;
+      inatTiles[k] = { url: want[k], layer: L.tileLayer(want[k], { pane: 'inatTiles', maxNativeZoom: 18, opacity: 0.9,
+        attribution: '<a href="https://www.inaturalist.org/" target="_blank" rel="noopener">iNaturalist</a>' }).addTo(map) };
+    });
+  }
+
+  function update() {
+    var w = +$('win').value, base = +$('dotSize').value, fade = $('fade').checked, showObs = $('showObscured').checked, shown = 0;
+    var all = obsShow === 'all', tiles = useTiles();
+    $('winOut').textContent = '±' + w + ' d'; $('dotOut').textContent = base;
+    $('date').textContent = dayLabel(cur);
+    $('slider').value = cur - start;
+    setSnowDay(cur); syncSpring(); preload(cur + 1); preload(cur + 2);
+    obsFields(); syncInatTiles();
+    if (mode === 'snow') {
+      $('count').textContent = 'Maps only · sightings hidden';
+      updateLinks(); drawChart(); return;
+    }
+    obs.forEach(function (o) {
+      var dist = all ? 0 : distOf(o), c = o.tx.color;
+      var vis = (all || dist <= w) && (showObs || !o.obscured) && !(tiles && !o.tx.file);
+      if (vis) {
+        var a = fade && !all ? 1 - 0.65 * (w ? dist / w : 0) : 1;
+        o.marker.setStyle(o.obscured
+          ? { color: c, weight: 1.5, opacity: a, fillColor: c, fillOpacity: 0.12 * a }
+          : { color: '#ffffff', weight: 1, opacity: a, fillColor: c, fillOpacity: 0.95 * a });
+        o.marker.setRadius(dist === 0 && !all ? base + 2 : base);
+        if (!obsLayer.hasLayer(o.marker)) obsLayer.addLayer(o.marker);
+        if (dist === 0 && !all) o.marker.bringToFront();
+        shown++;
+      } else if (obsLayer.hasLayer(o.marker)) obsLayer.removeLayer(o.marker);
+    });
+    var yrs = allYears() ? ' from every year' : '';
+    if (tiles) $('count').textContent = 'iNaturalist ' + $('drawAs').value + ' · ' + ($('years').value === 'all' ? 'every year, these months' : $('d1').value + ' to ' + $('d2').value);
+    else if (all) $('count').textContent = shown.toLocaleString() + ' sighting' + (shown === 1 ? '' : 's') + yrs + ', all at once';
+    else $('count').textContent = shown.toLocaleString() + ' sighting' + (shown === 1 ? '' : 's') + yrs + ' within ±' + w + ' days · ' + countAt(cur) + ' on this ' + (allYears() ? 'date' : 'day');
+    updateLinks();
+    drawChart();
+  }
+
+  var timer = null;
+  var PLAY = '<path d="M7 4.5v15l13-7.5z"/>', PAUSE = '<path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/>';
+  function setPlaying(on) {
+    if (timer) { clearInterval(timer); timer = null; }
+    $('playIcon').innerHTML = on ? PAUSE : PLAY;
+    $('play').setAttribute('aria-label', on ? 'Pause' : 'Play');
+    if (on) {
+      if (cur >= end) cur = start;
+      timer = setInterval(function () { if (cur >= end) { setPlaying(false); writeHash(); return; } cur++; update(); }, +$('speed').value);
+    } else writeHash();
+  }
+  $('play').addEventListener('click', function () { setPlaying(!timer); });
+  $('speed').addEventListener('change', function () { savePrefs(); if (timer) setPlaying(true); });
+  $('slider').addEventListener('input', function () { cur = start + (+this.value); update(); });
+  $('slider').addEventListener('change', writeHash);
+  $('prev').addEventListener('click', function () { cur = Math.max(start, cur - 1); update(); writeHash(); });
+  $('next').addEventListener('click', function () { cur = Math.min(end, cur + 1); update(); writeHash(); });
+  ['win', 'fade', 'dotSize', 'showObscured'].forEach(function (id) { $(id).addEventListener('input', function () { savePrefs(); update(); }); });
+  $('obsShow').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    obsShow = b.getAttribute('data-v'); savePrefs(); writeHash(); update();
+  });
+  $('drawAs').addEventListener('change', function () { savePrefs(); writeHash(); update(); });
+  // switching between "these dates" and "every year" needs different sightings, so load them
+  $('years').addEventListener('change', function () { savePrefs(); obsFields(); if (taxa.length) loadAll(); else writeHash(); });
+  ['d1', 'd2', 'quality'].forEach(function (id) { $(id).addEventListener('change', function () { if (useTiles()) update(); }); });
+  document.addEventListener('keydown', function (e) {
+    var t = e.target.tagName;
+    if (t === 'SELECT' || t === 'TEXTAREA' || (t === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox')) return;
+    if (e.key === ' ' && t !== 'BUTTON' && t !== 'SUMMARY' && t !== 'A') { e.preventDefault(); setPlaying(!timer); }
+    if (e.key === 'ArrowLeft' && t !== 'INPUT') $('prev').click();
+    if (e.key === 'ArrowRight' && t !== 'INPUT') $('next').click();
+  });
+
+  // ---------- timeline chart (bars stacked by species colour) ----------
+  var cv = $('chart');
+  function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+  function drawChart() {
+    var dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+    if (!W || !H) return;
+    cv.width = W * dpr; cv.height = H * dpr;
+    var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    var n = end - start + 1, bw = W / n, max = 1, d, w = +$('win').value;
+    var hideObs = mode === 'snow';      // maps only: plain timeline, no sightings bars
+    var vis = taxa.filter(function (t) { return t.on; }), all = obsShow === 'all';
+    if (!hideObs) {
+      for (d = start; d <= end; d++) max = Math.max(max, countAt(d));
+      if (!all) { g.fillStyle = 'rgba(128,128,128,.14)'; g.fillRect((cur - w - start) * bw, 0, (2 * w + 1) * bw, H); }
+    }
+    g.fillStyle = css('--line'); g.fillRect(0, H - 1, W, 1);
+    var scale = (H - 6) / max;
+    for (d = hideObs ? end + 1 : start; d <= end; d++) {
+      if (!countAt(d)) continue;
+      var x = (d - start) * bw, y = H - 1;
+      g.globalAlpha = all || Math.abs(d - cur) <= w ? 1 : 0.35;
+      vis.forEach(function (t) {
+        var k = countAt(d, t); if (!k) return;
+        var h = Math.max(1, k * scale);
+        g.fillStyle = t.color; g.fillRect(x, y - h, Math.max(1, bw - 0.6), h); y -= h;
+      });
+    }
+    g.globalAlpha = 1;
+    g.fillStyle = css('--fg'); g.fillRect((cur - start + 0.5) * bw - 1, 0, 2, H);
+    $('axisStart').textContent = dayStr(start);
+    $('axisEnd').textContent = dayStr(end);
+    $('axisPeak').textContent = obs.length && !hideObs ? (allYears() ? 'sightings per date, all years' : 'sightings per day') + ' · peak ' + max : '';
+  }
+  function scrub(e) {
+    var r = cv.getBoundingClientRect();
+    var c = start + Math.min(end - start, Math.max(0, Math.floor((e.clientX - r.left) / r.width * (end - start + 1))));
+    if (c !== cur) { cur = c; update(); }
+  }
+  cv.addEventListener('pointerdown', function (e) { cv.setPointerCapture(e.pointerId); setPlaying(false); scrub(e); });
+  cv.addEventListener('pointermove', function (e) { if (cv.hasPointerCapture(e.pointerId)) scrub(e); });
+  cv.addEventListener('pointerup', function () { writeHash(); });
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawChart);
+  narrow.addEventListener('change', function () { $('date').textContent = dayLabel(cur); });
+
+  // ---------- panel (mobile) & sharing ----------
+  // On phones the panel is a bottom sheet: drag its handle down, tap outside it or press Escape to close.
+  // On wider screens it can be hidden to see more of the map.
+  var mobileMQ = window.matchMedia('(max-width: 900px)');
+  function panelOpen() { return mobileMQ.matches ? $('panel').classList.contains('open') : !document.body.classList.contains('panel-closed'); }
+  function togglePanel(on) {
+    if (mobileMQ.matches) { $('panel').classList.toggle('open', on); $('backdrop').hidden = !on; }
+    else document.body.classList.toggle('panel-closed', !on);
+    try { localStorage.setItem('seasonsinatmap.panel', on ? '1' : '0'); } catch (e) { /* ignore */ }
+  }
+  $('openPanel').addEventListener('click', function () { togglePanel(true); });
+  $('closePanel').addEventListener('click', function () { togglePanel(false); });
+  $('backdrop').addEventListener('click', function () { togglePanel(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && mobileMQ.matches && panelOpen()) togglePanel(false); });
+  mobileMQ.addEventListener('change', function () { $('backdrop').hidden = !(mobileMQ.matches && $('panel').classList.contains('open')); });
+  // Phone sheet: drag the handle (or title bar) up or down and it stays at that height;
+  // drag it nearly to the bottom to close it.
+  (function () {
+    var KEY = 'seasonsinatmap.sheet', y0 = null, h0 = 0, h = 0, panel = $('panel'), root = document.documentElement;
+    var clampH = function (v) { return Math.max(60, Math.min(window.innerHeight * 0.94, v)); };
+    try { var saved = +localStorage.getItem(KEY); if (saved) root.style.setProperty('--sheet-h', Math.min(saved, 94) + 'vh'); } catch (e) { /* ignore */ }
+    function down(e) {
+      if (!mobileMQ.matches || e.target.closest('button')) return;
+      y0 = e.clientY; h0 = h = panel.offsetHeight; panel.classList.add('dragging'); e.currentTarget.setPointerCapture(e.pointerId);
+    }
+    function move(e) { if (y0 === null) return; h = clampH(h0 - (e.clientY - y0)); root.style.setProperty('--sheet-h', h + 'px'); }
+    function up() {
+      if (y0 === null) return;
+      y0 = null; panel.classList.remove('dragging');
+      if (h < 150) {            // dragged to the bottom: close, and reopen at the height it had before
+        root.style.setProperty('--sheet-h', (h0 / window.innerHeight * 100) + 'vh');
+        togglePanel(false); return;
+      }
+      var vh = h / window.innerHeight * 100;
+      root.style.setProperty('--sheet-h', vh + 'vh');
+      try { localStorage.setItem(KEY, vh.toFixed(1)); } catch (e) { /* ignore */ }
+    }
+    [$('sheetHandle'), document.querySelector('#panel .brand')].forEach(function (el) {
+      el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move);
+      el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    });
+  })();
+  // collapsible panel sections, remembered in this browser
+  (function () {
+    var KEY = 'seasonsinatmap.closed', closed = {};
+    try { closed = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { closed = {}; }
+    document.querySelectorAll('#panel section[data-sec]').forEach(function (sec) {
+      var h = sec.querySelector('h2'), id = sec.getAttribute('data-sec');
+      var btn = document.createElement('button'), body = document.createElement('div');
+      btn.type = 'button'; btn.className = 'secT';
+      Array.prototype.slice.call(h.childNodes).forEach(function (n) { if (n.nodeName !== 'A') btn.appendChild(n); });
+      btn.insertAdjacentHTML('afterbegin', '<svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>');
+      h.insertBefore(btn, h.firstChild);
+      body.id = 'sec-' + id; body.className = 'secB';
+      while (h.nextSibling) body.appendChild(h.nextSibling);
+      sec.appendChild(body);
+      btn.setAttribute('aria-controls', body.id);
+      var set = function (open) { sec.classList.toggle('closed', !open); body.hidden = !open; btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+      set(!closed[id]);
+      btn.addEventListener('click', function () {
+        var open = sec.classList.contains('closed'); set(open);
+        if (open) delete closed[id]; else closed[id] = 1;
+        try { localStorage.setItem(KEY, JSON.stringify(closed)); } catch (e) { /* ignore */ }
+      });
+    });
+  })();
+  try { if (localStorage.getItem('seasonsinatmap.panel') === '0' && !mobileMQ.matches) document.body.classList.add('panel-closed'); } catch (e) { /* ignore */ }
+  new ResizeObserver(function () { document.documentElement.style.setProperty('--tl-h', $('timeline').offsetHeight + 'px'); }).observe($('timeline'));
+  $('share').addEventListener('click', async function () {
+    writeHash();
+    try { await navigator.clipboard.writeText(location.href); setStatus('Link copied — it reopens these species and colours, the dates, day, layer and map view.'); }
+    catch (e) { setStatus('Copy this link: ' + location.href); }
+  });
+
+  // ---------- show: snow + sightings / snow only / sightings only ----------
+  function setMode(m) {
+    mode = m;
+    document.querySelectorAll('#mode button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-m') === m ? 'true' : 'false'); });
+    if (m === 'snow') map.removeLayer(obsLayer); else if (!map.hasLayer(obsLayer)) obsLayer.addTo(map);
+    document.querySelector('.legend').style.visibility = m === 'snow' ? 'hidden' : '';
+    $('snowSection').style.opacity = $('springSection').style.opacity = m === 'obs' ? '.5' : '';
+    $('obsSection').style.opacity = m === 'snow' ? '.5' : '';
+    clearTiles(); preloaded = {}; syncRasters();
+    renderLegend(); savePrefs(); writeHash(); checkArea(); update();
+    // sightings were never fetched (page opened in snow-only mode): fetch them now
+    if (m !== 'snow' && !query && !loading) loadAll();
+  }
+  $('mode').addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('button[data-m]'); if (b && b.getAttribute('data-m') !== mode) setMode(b.getAttribute('data-m'));
+  });
+  $('layer').addEventListener('change', function () { if (mode === 'obs' && this.value !== 'off') setMode('both'); });
+
+  // ---------- start ----------
+  renderTaxa();
+  $('slider').max = end - start;
+  setMode(mode);         // draws the tiles, and loads sightings unless the page opens in snow-only mode
+  var unnamed = taxa.filter(function (t) { return t.id && !t.name; });
+  if (unnamed.length) {  // shared link with only taxon ids: look up their names in one request
+    inat('taxa/' + unnamed.map(function (t) { return t.id; }).join(','), {}).then(function (j) {
+      ((j && j.results) || []).forEach(function (r) { taxa.forEach(function (t) { if (t.id === r.id) fillTaxon(t, taxonFromApi(r)); }); });
+    }).catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>
