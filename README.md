@@ -11,8 +11,12 @@ Open `snow-inat-map.html` in a browser. There is no build step, server or API ke
 
 - **Show what you need:** *Snow + sightings*, *Snow only* (no observations are drawn, and none are
   downloaded if the page opens this way) or *Sightings only* (no snow raster).
-- **Any species.** Search iNaturalist's taxonomy (species, genus, family…) by common or scientific
-  name. The default is *Boletus rex-veris*, the spring king bolete.
+- **Several species at once.** Search iNaturalist's taxonomy (species, genus, family…) by common or
+  scientific name and add up to 8 to the list. Each gets its own colour (change it with the colour dot
+  next to its name), and can be hidden or removed. The default is *Boletus rex-veris*, the spring king
+  bolete. When a group and one of its members are both listed (say *Morchella* and *Morchella
+  esculenta*), each sighting is drawn once, in the more specific one's colour. A key appears on the map
+  when two or more species are visible, and the timeline's bars are stacked by species colour.
 - **11 snow rasters** from NOAA NOHRSC, switchable at any time:
   snow depth, snow water equivalent (SWE), snow cover, snowpack density, average snowpack
   temperature, 24-hour SWE change, snowmelt, snowfall precipitation, non-snow precipitation,
@@ -21,19 +25,20 @@ Open `snow-inat-map.html` in a browser. There is no build step, server or API ke
   the keyboard (<kbd>Space</kbd> plays/pauses, <kbd>←</kbd>/<kbd>→</kbd> step a day).
 - **Time window.** Sightings within ±8 days of the current date are shown by default (adjustable
   0–30). Today's sightings are drawn larger, and others can fade with distance in time.
-- **Custom colour** for the observation dots: presets, or any colour from hue / saturation / lightness
-  sliders or a hex code (built in, so it works the same on Android, iOS and desktop), plus dot size.
+- **Custom colours:** pick from presets, or any colour from hue / saturation / lightness sliders or a hex
+  code (built in, so it works the same on Android, iOS and desktop).
 - **Filters:** date range with quick presets, quality grade (all / verifiable / research grade) and
   "only the area currently on the map" (on by default). The area loaded reaches 10% past the edges of
   the view; move outside it and a **Search this area** button appears.
-- **Saved observations.** Finished loads are kept in your browser (IndexedDB), so repeating a search —
+- **Saved observations.** Finished loads are kept in your browser (IndexedDB), one per species, so adding
+  a species fetches only that one, and repeating a search —
   or searching a smaller area inside one already loaded — does not go back to iNaturalist. Saved copies
   expire after 6 hours when the dates reach into the last 30 days and after 7 days for older ranges.
   **Refresh from iNaturalist** forces a fresh download and **Clear saved observations** deletes them.
 - **Source links.** Each popup links to the observation on iNaturalist. The panel links to the same
   search on iNaturalist, to NOHRSC's National Snow Analysis for the current day, and to the full NOHRSC
   image (with legend) for the selected raster.
-- **Shareable links.** The address bar keeps the species, dates, current day, raster, quality filter and
+- **Shareable links.** The address bar keeps the species and their colours, dates, current day, raster, quality filter and
   map view and what is shown, so *Copy link to this view* reopens exactly what you see.
 - **Large datasets.** Load an iNaturalist export (`.zip` or `.csv`) when you need more than 10,000
   observations.
@@ -105,8 +110,9 @@ Locations that iNaturalist obscures (threatened taxa or observer privacy) are on
    species and dates filled in.
 3. Include at least `id`, `observed_on`, `latitude`, `longitude`. Optional: `url`, `image_url`,
    `place_guess`, `scientific_name`, `common_name`, `user_login`, `coordinates_obscured`.
-4. Download the `.zip` when it is ready and choose it with **Open export file**. The date range
-   switches to the dates in the file.
+4. Download the `.zip` when it is ready and choose it with **Open export file**. The file is added to
+   the species list as its own entry with its own colour, and the date range switches to the dates in
+   the file.
 
 ## Running locally
 
