@@ -106,6 +106,17 @@
   .taxaLegend { padding: 6px 10px; font-size: 12px; display: grid; gap: 3px; max-width: 190px; }
   .taxaLegend div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .taxaLegend i, .pop .pdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
+  /* spring index key on the map */
+  .sixLegend { padding: 7px 10px 8px; font-size: 11.5px; width: 214px; display: grid; gap: 4px; }
+  .sixLegend b { font-size: 12px; }
+  .sixLegend .bar { display: flex; height: 12px; border-radius: 3px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+  .sixLegend .bar i { flex: 1; }
+  .sixLegend .bar i.off { opacity: .18; }
+  .sixLegend .ticks { display: flex; justify-content: space-between; color: var(--muted); font-size: 10.5px; }
+  .sixLegend .ticks.m { display: grid; grid-template-columns: repeat(12, 1fr); white-space: nowrap; font-size: 10px; }
+  .sixLegend .src { color: var(--muted); line-height: 1.3; }
+  .sixLegend img { max-width: 100%; display: block; background: #fff; border-radius: 4px; }
+  @media (max-width: 900px) { .sixLegend { width: 172px; padding: 5px 8px 6px; } }
   .pk-row { display: grid; grid-template-columns: 76px 1fr; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
   input.pk { -webkit-appearance: none; appearance: none; height: 16px; border-radius: 8px; border: 1px solid var(--line); margin: 0; }
   input.pk::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 2px solid #222; box-shadow: 0 1px 3px rgba(0,0,0,.35); cursor: pointer; }
@@ -208,11 +219,11 @@
       <h2>Show</h2>
       <div class="seg" id="mode" role="group" aria-label="What to show on the map">
         <button type="button" data-m="both" aria-pressed="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/><circle cx="18" cy="18" r="3.2" fill="var(--obs)" stroke="var(--solid)"/></svg>
-          Snow + sightings</button>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 4l9 4.5-9 4.5-9-4.5z"/><path d="M3 13l9 4.5 9-4.5"/><circle cx="18" cy="18" r="3.2" fill="var(--obs)" stroke="var(--solid)"/></svg>
+          Raster + sightings</button>
         <button type="button" data-m="snow" aria-pressed="false">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/></svg>
-          Snow only</button>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 4l9 4.5-9 4.5-9-4.5z"/><path d="M3 13l9 4.5 9-4.5"/></svg>
+          Raster only</button>
         <button type="button" data-m="obs" aria-pressed="false">
           <svg width="18" height="18" viewBox="0 0 24 24"><circle cx="8" cy="9" r="3.3" fill="var(--obs)"/><circle cx="16" cy="7" r="2.6" fill="var(--obs)"/><circle cx="14" cy="16" r="3.6" fill="var(--obs)"/></svg>
           Sightings only</button>
@@ -267,10 +278,19 @@
     </section>
 
     <section id="snowSection">
-      <h2>Snow layer <a id="nohrscLink" href="#" target="_blank" rel="noopener">Legend &amp; source ↗</a></h2>
+      <h2>Raster layer <a id="nohrscLink" href="#" target="_blank" rel="noopener">Legend &amp; source ↗</a></h2>
       <label class="field"><span>Raster</span>
         <select id="layer">
-          <option value="nsm_depth">Snow depth</option>
+          <optgroup label="Spring Index — USA-NPN">
+          <option value="six_leaf">First leaf — spread up to this day</option>
+          <option value="six_bloom">First bloom — spread up to this day</option>
+          <option value="six_leaf_anom">First leaf — days early / late</option>
+          <option value="six_bloom_anom">First bloom — days early / late</option>
+          <option value="six_leaf_30yr">First leaf — 1991–2020 normal up to this day</option>
+          <option value="six_bloom_30yr">First bloom — 1991–2020 normal up to this day</option>
+          </optgroup>
+          <optgroup label="Snow — NOAA NOHRSC">
+          <option value="nsm_depth" selected>Snow depth</option>
           <option value="nsm_swe">Snow water equivalent</option>
           <option value="nsm_sc">Snow cover</option>
           <option value="nsm_density">Snowpack density</option>
@@ -281,10 +301,11 @@
           <option value="ruc_nonsnow_precip_24hr">Non-snow precipitation (24 h)</option>
           <option value="nsm_surface_sub_24hr">Surface sublimation (24 h)</option>
           <option value="nsm_blowing_snow_sub_24hr">Blowing-snow sublimation (24 h)</option>
+          </optgroup>
         </select></label>
       <div class="field"><span>Opacity</span>
-        <div class="rangeRow"><input id="snowOp" type="range" min="0" max="100" value="80" aria-label="Snow layer opacity"><output id="snowOpOut">80%</output></div></div>
-      <p class="muted" style="margin:0">Modeled by NOAA NOHRSC for the lower 48 at 05 UTC each day, ~1 km grid. Transparent where the value is zero.</p>
+        <div class="rangeRow"><input id="snowOp" type="range" min="0" max="100" value="80" aria-label="Raster layer opacity"><output id="snowOpOut">80%</output></div></div>
+      <p class="muted" id="rasterNote" style="margin:0"></p>
     </section>
 
     <section id="obsSection">
@@ -487,7 +508,7 @@
   };
   if (!bases[$('basemap').value]) $('basemap').value = 'topo';
   var curBase = bases[$('basemap').value].addTo(map);
-  map.attributionControl.addAttribution('Snow: <a href="https://www.nohrsc.noaa.gov/" target="_blank" rel="noopener">NOAA NOHRSC</a> · Observations: <a href="https://www.inaturalist.org/" target="_blank" rel="noopener">iNaturalist</a>');
+  map.attributionControl.addAttribution('Snow: <a href="https://www.nohrsc.noaa.gov/" target="_blank" rel="noopener">NOAA NOHRSC</a> · Spring Index: <a href="https://www.usanpn.org/data/spring_indices" target="_blank" rel="noopener">USA-NPN</a> · Observations: <a href="https://www.inaturalist.org/" target="_blank" rel="noopener">iNaturalist</a>');
   $('basemap').addEventListener('change', function () { map.removeLayer(curBase); curBase = bases[this.value].addTo(map); curBase.bringToBack(); savePrefs(); });
   map.createPane('snow'); map.getPane('snow').style.zIndex = 250;
   map.createPane('obs'); map.getPane('obs').style.zIndex = 650;
@@ -521,7 +542,8 @@
   }
   function clearTiles() { Object.keys(tiles).forEach(function (k) { map.removeLayer(tiles[k].overlay); }); tiles = {}; }
   function syncTiles() {
-    if (mode === 'obs') { clearTiles(); return; }
+    syncSix();          // draws or removes the Spring Index layer
+    if (mode === 'obs' || isSix()) { clearTiles(); return; }
     var b = map.getBounds().pad(0.15), want = {}, r, c;
     var r1 = Math.max(1, Math.floor((T0_N - b.getNorth()) / TSIZE) + 1), r2 = Math.min(NROWS, Math.floor((T0_N - b.getSouth()) / TSIZE) + 1);
     var c1 = Math.max(1, Math.floor((b.getWest() - T0_W) / TSIZE) + 1), c2 = Math.min(NCOLS, Math.floor((b.getEast() - T0_W) / TSIZE) + 1);
@@ -541,28 +563,189 @@
     Object.keys(tiles).forEach(function (k) { if (!want[k]) { map.removeLayer(tiles[k].overlay); delete tiles[k]; } });
   }
   function setSnowDay(n) {
+    if (isSix()) { syncSix(); return; }
     tileFails = 0;
     Object.keys(tiles).forEach(function (k) { var t = tiles[k]; t.overlay.setUrl(tileUrl(n, t.r, t.c)); });
   }
   function snowStatus() {
     var n = Object.keys(tiles).length;
+    if (isSix()) return;
     if (n && tileFails >= n && !timer) setStatus('No ' + $('layer').selectedOptions[0].text.toLowerCase() + ' tiles for ' + dayStr(cur) + ' in this area (outside the lower 48, date not published yet, or blocked).', 'err');
   }
   function preload(n) {
     if (n > end || mode === 'obs') return;
+    if (isSix()) { preloadSix(n); return; }
     Object.keys(tiles).forEach(function (k) {
       var t = tiles[k], u = tileUrl(n, t.r, t.c);
       if (preloaded[u]) return; preloaded[u] = 1; (new Image()).src = u;
     });
   }
-  map.on('moveend', function () { syncTiles(); writeHash(); checkArea(); });
+  map.on('moveend', function () { sixView = null; syncTiles(); writeHash(); checkArea(); });
   $('snowOp').addEventListener('input', function () {
     snowOpacity = this.value / 100; $('snowOpOut').textContent = this.value + '%';
     Object.keys(tiles).forEach(function (k) { tiles[k].overlay.setOpacity(snowOpacity); });
+    if (sixOverlay) sixOverlay.setOpacity(snowOpacity);
     savePrefs();
   });
   $('snowOpOut').textContent = $('snowOp').value + '%';
-  $('layer').addEventListener('change', function () { clearTiles(); preloaded = {}; syncTiles(); savePrefs(); update(); });
+  $('layer').addEventListener('change', function () { clearTiles(); preloaded = {}; syncTiles(); savePrefs(); rasterNote(); update(); });
+
+  // ---------- Spring Index (USA-NPN GeoServer WMS) ----------
+  // One GetMap image per day covering the view plus a margin, in EPSG:3857 so it lines up with
+  // Leaflet's projection. Plain <img> requests, so no CORS is needed. Layers used (si-x workspace):
+  //   average_{leaf|bloom}_ncep   this year, daily: day of year each pixel reached the index (blank until then)
+  //   average_{leaf|bloom}_prism  1981 to last year, one map per year: day of year reached
+  //   {leaf|bloom}_anomaly        this year, daily: days early (negative) or late vs the 1991–2020 average
+  //   {leaf|bloom}_anomaly_prism  1981 to two years ago, one map per year
+  //   30yr_avg_six_{leaf|bloom}   1991–2020 average day of year
+  // Day-of-year maps are drawn with our own style (SLD_BODY) that leaves days after the current
+  // one transparent, so playing the timeline shows spring spreading in any year since 1981.
+  // If the server refuses SLD_BODY, NPN's own styles are used instead (no cut-off for past years).
+  var NPN_WMS = 'https://geoserver.usanpn.org/geoserver/wms', SIX_FIRST = 1981;
+  var SIX = {
+    six_leaf: { kind: 'doy', ev: 'leaf' }, six_bloom: { kind: 'doy', ev: 'bloom' },
+    six_leaf_anom: { kind: 'anom', ev: 'leaf' }, six_bloom_anom: { kind: 'anom', ev: 'bloom' },
+    six_leaf_30yr: { kind: 'normal', ev: 'leaf' }, six_bloom_30yr: { kind: 'normal', ev: 'bloom' }
+  };
+  function isSix() { return !!SIX[product()]; }
+  // colour bins: [first value NOT in the bin, colour, label]
+  var DOY_BINS = [[32, '#2d1e6e', 'January'], [60, '#3b3f9c', 'February'], [75, '#2f6cb2', 'Mar 1–15'], [91, '#2593b4', 'Mar 16–31'],
+    [106, '#21ad9f', 'Apr 1–15'], [121, '#3dbf79', 'Apr 16–30'], [136, '#7acb4e', 'May 1–15'], [152, '#b6d43a', 'May 16–31'],
+    [167, '#e6cf2c', 'Jun 1–15'], [182, '#f4a826', 'Jun 16–30'], [213, '#ec7a24', 'July'], [367, '#d4502a', 'August or later']];
+  var DOY_TICKS = ['Jan', '', 'Mar', '', 'Apr', '', 'May', '', 'Jun', '', 'Jul', ''];
+  // anomaly in days, negative = early. Orange early, purple late, as on NPN's own maps.
+  var ANOM_BINS = [[-20, '#b5400b', '3+ weeks early'], [-13, '#e3701d', '2–3 weeks early'], [-6, '#f5a25a', '1–2 weeks early'],
+    [-2, '#fcd3a6', '3–6 days early'], [3, '#f2f2f2', 'within 2 days of average'], [7, '#d8cbe6', '3–6 days late'],
+    [14, '#ad97cf', '1–2 weeks late'], [21, '#7d5fb0', '2–3 weeks late'], [201, '#4b2a86', '3+ weeks late']];
+  var sixSld = 'unknown';     // does the server accept our SLD_BODY styles: 'unknown', 'ok' or 'no'
+  var sixOverlay = null, sixShown = '', sixView = null, sixSeq = 0, sixDrawn = 0, sixPending = '';
+  var md = function (n) { return new Date(n * DAY).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }); };
+  function yearOf(n) { return new Date(n * DAY).getUTCFullYear(); }
+  function doyOf(n) { return n - Date.UTC(yearOf(n), 0, 1) / DAY + 1; }
+
+  // which NPN layer answers the chosen raster on day n
+  function sixSource(p, n) {
+    var s = SIX[p], y = yearOf(n), cy = yearOf(todayNum()), doy = doyOf(n), ev = s.ev;
+    var Ev = ev === 'leaf' ? 'First leaf' : 'First bloom';
+    if (s.kind === 'normal') return { layer: 'si-x:30yr_avg_six_' + ev, cut: doy, bins: DOY_BINS, label: Ev + ' — 1991–2020 normal',
+      src: 'Places where it is normally reached by ' + md(n) };
+    if (n > todayNum()) return { none: 'No Spring Index yet for ' + dayStr(n) + '.', label: Ev };
+    if (s.kind === 'doy') {
+      if (y === cy) return { layer: 'si-x:average_' + ev + '_ncep', time: dayStr(n), cut: doy, bins: DOY_BINS, label: Ev + ' — date reached',
+        src: 'Daily map for ' + md(n) + ', ' + y };
+      if (y >= SIX_FIRST) return { layer: 'si-x:average_' + ev + '_prism', time: String(y), cut: doy, bins: DOY_BINS, label: Ev + ' — date reached',
+        src: y + ' map, places reached by ' + md(n), fullSrc: 'Whole-year ' + y + ' map' };
+      return { none: 'Spring Index maps start in ' + SIX_FIRST + '.', label: Ev };
+    }
+    if (y === cy) return { layer: 'si-x:' + ev + '_anomaly', time: dayStr(n), bins: ANOM_BINS, label: Ev + ' — vs 1991–2020',
+      src: 'Daily map for ' + md(n) + ', ' + y + ' (only where reached so far)' };
+    if (y >= SIX_FIRST && y <= cy - 2) return { layer: 'si-x:' + ev + '_anomaly_prism', time: String(y), bins: ANOM_BINS, label: Ev + ' — vs 1991–2020',
+      src: 'Whole-year ' + y + ' map' };
+    return { none: 'No yearly anomaly map for ' + y + ' yet (they run ' + SIX_FIRST + '–' + (cy - 2) + ').', label: Ev + ' — vs 1991–2020' };
+  }
+  // raster style: colour bins, transparent for no-data and (when cut is set) for days after the current one
+  function sixSldBody(s) {
+    var entry = function (q, c, op) { return '<ColorMapEntry color="' + c + '" quantity="' + q + '" opacity="' + op + '"/>'; };
+    var e = [entry(s.bins === DOY_BINS ? 1 : -200, '#000000', 0)];
+    for (var i = 0; i < s.bins.length; i++) {
+      var stop = s.cut != null && s.bins[i][0] >= s.cut + 1;
+      e.push(entry(stop ? s.cut + 1 : s.bins[i][0], s.bins[i][1], 1));
+      if (stop) break;
+    }
+    e.push(entry(100000, '#000000', 0));
+    return '<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc">' +
+      '<NamedLayer><Name>' + s.layer + '</Name><UserStyle><FeatureTypeStyle><Rule><RasterSymbolizer><Opacity>1</Opacity>' +
+      '<ColorMap type="intervals">' + e.join('') + '</ColorMap></RasterSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>';
+  }
+  function sixViewNow() {
+    var b = map.getBounds().pad(0.1), crs = map.options.crs;
+    var sw = crs.project(b.getSouthWest()), ne = crs.project(b.getNorthEast());
+    var p1 = map.project(b.getSouthWest()), p2 = map.project(b.getNorthEast());
+    var w = Math.abs(p2.x - p1.x), h = Math.abs(p1.y - p2.y), k = Math.min(1, 2048 / w, 2048 / h);
+    return { bounds: b, bbox: [sw.x, sw.y, ne.x, ne.y].map(function (v) { return v.toFixed(0); }).join(','),
+      w: Math.max(1, Math.round(w * k)), h: Math.max(1, Math.round(h * k)) };
+  }
+  function sixUrl(s, v, useSld) {
+    var p = { SERVICE: 'WMS', VERSION: '1.1.1', REQUEST: 'GetMap', LAYERS: s.layer, FORMAT: 'image/png', TRANSPARENT: 'true',
+      SRS: 'EPSG:3857', BBOX: v.bbox, WIDTH: v.w, HEIGHT: v.h };
+    if (s.time) p.TIME = s.time;
+    if (useSld) p.SLD_BODY = sixSldBody(s); else p.STYLES = '';
+    return NPN_WMS + '?' + new URLSearchParams(p).toString();
+  }
+  function hideSix() { if (sixOverlay) { map.removeLayer(sixOverlay); sixOverlay = null; } sixShown = sixPending = ''; }
+  function showSix(url, bounds) {
+    if (!sixOverlay) sixOverlay = L.imageOverlay(url, bounds, { pane: 'snow', opacity: snowOpacity, interactive: false }).addTo(map);
+    else { sixOverlay.setBounds(bounds); sixOverlay.setUrl(url); }
+    sixShown = url;
+  }
+  // Load the image off screen and swap it in when it arrives, so playback never flashes blank.
+  function syncSix() {
+    if (mode === 'obs' || !isSix()) { hideSix(); renderSixLegend(null); return; }
+    if (!sixView) sixView = sixViewNow();
+    var s = sixSource(product(), cur);
+    renderSixLegend(s);
+    if (s.none) { hideSix(); return; }
+    var useSld = sixSld !== 'no', url = sixUrl(s, sixView, useSld), view = sixView, seq = ++sixSeq, day = cur;
+    if (url === sixShown || url === sixPending) return;
+    sixPending = url;
+    var img = new Image();
+    img.onload = function () {
+      if (sixPending === url) sixPending = '';
+      if (useSld && sixSld === 'unknown') { sixSld = 'ok'; renderSixLegend(sixSource(product(), cur)); }
+      if (seq < sixDrawn) return;           // a later day is already on screen
+      sixDrawn = seq; showSix(url, view.bounds);
+    };
+    img.onerror = function () {
+      if (sixPending === url) sixPending = '';
+      if (useSld && sixSld === 'unknown') {
+        // is it our style the server refuses, or is there no map for this day?
+        var plain = new Image();
+        plain.onload = function () { sixSld = 'no'; syncSix(); };
+        plain.onerror = function () { sixFail(s, seq, day); };
+        plain.src = sixUrl(s, view, false);
+      } else sixFail(s, seq, day);
+    };
+    img.src = url;
+  }
+  function sixFail(s, seq, day) {
+    if (seq !== sixSeq) return;
+    if (!timer) setStatus('Could not load the Spring Index map for ' + dayStr(day) + ' (USA-NPN server unavailable, or no map published for this date).', 'err');
+  }
+  function preloadSix(n) {
+    if (!sixView) return;
+    var s = sixSource(product(), n); if (s.none) return;
+    var u = sixUrl(s, sixView, sixSld !== 'no');
+    if (preloaded[u]) return; preloaded[u] = 1; (new Image()).src = u;
+  }
+
+  // key on the map, shown while a Spring Index raster is on
+  var sixCtl = L.control({ position: 'topright' });
+  sixCtl.onAdd = function () { var d = L.DomUtil.create('div', 'sixLegend card'); d.hidden = true; L.DomEvent.disableClickPropagation(d); return d; };
+  sixCtl.addTo(map);
+  function renderSixLegend(s) {
+    var el = sixCtl.getContainer(); if (!el) return;
+    el.hidden = !s; if (!s) return;
+    var h = '<b>' + esc(s.label) + '</b>';
+    if (s.none) { el.innerHTML = h + '<div class="src">' + esc(s.none) + '</div>'; return; }
+    if (sixSld === 'no') {
+      h += '<img alt="Legend" src="' + esc(NPN_WMS + '?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetLegendGraphic&FORMAT=image/png&LAYER=' + encodeURIComponent(s.layer)) + '">';
+      el.innerHTML = h + '<div class="src">' + esc(s.fullSrc || s.src) + '</div>'; return;
+    }
+    var lower = function (i) { return i ? s.bins[i - 1][0] : -Infinity; };
+    h += '<div class="bar">' + s.bins.map(function (b, i) {
+      return '<i' + (s.cut != null && lower(i) > s.cut ? ' class="off"' : '') + ' style="background:' + b[1] + '" title="' + esc(b[2]) + '"></i>';
+    }).join('') + '</div>';
+    h += s.bins === DOY_BINS
+      ? '<div class="ticks m">' + DOY_TICKS.map(function (t) { return '<span>' + t + '</span>'; }).join('') + '</div>'
+      : '<div class="ticks"><span>Early</span><span>Average</span><span>Late</span></div>';
+    el.innerHTML = h + '<div class="src">' + esc(s.src) + '</div>';
+  }
+  function rasterNote() {
+    $('rasterNote').textContent = isSix()
+      ? 'USA National Phenology Network Spring Index: the day first leaf or first bloom happened, modeled from lilac and honeysuckle, ~4 km grid, lower 48. This year uses daily maps; earlier years (from 1981) use each year’s final map, shown only where spring had arrived by the current day.'
+      : 'Modeled by NOAA NOHRSC for the lower 48 at 05 UTC each day, ~1 km grid. Transparent where the value is zero.';
+  }
+  rasterNote();
 
   // ---------- iNaturalist API client ----------
   // Follows https://www.inaturalist.org/pages/api+recommended+practices :
@@ -1072,6 +1255,12 @@
     var nsa = 'https://www.nohrsc.noaa.gov/nsa/index.html?region=National&year=' + d.getUTCFullYear() + '&month=' + (d.getUTCMonth() + 1) + '&day=' + d.getUTCDate() + '&units=e';
     var ymd = dayStr(cur).replace(/-/g, '');
     $('srcNohrsc').href = nsa;
+    $('srcNohrsc').firstElementChild.textContent = 'NOHRSC snow analysis for this day';
+    if (SIX[p]) {
+      $('srcNohrsc').href = $('nohrscLink').href = 'https://www.usanpn.org/data/maps/spring';
+      $('srcNohrsc').firstElementChild.textContent = 'USA-NPN Spring Index maps';
+      return;
+    }
     $('nohrscLink').href = NATIONAL_JPG[p]
       ? 'https://www.nohrsc.noaa.gov/snow_model/images/full/National/' + p + '/' + ymd.slice(0, 6) + '/' + p + '_' + ymd + '05_National.jpg'
       : nsa;
@@ -1146,7 +1335,7 @@
     $('slider').value = cur - start;
     setSnowDay(cur); preload(cur + 1); preload(cur + 2);
     if (mode === 'snow') {
-      $('count').textContent = 'Snow only · sightings hidden';
+      $('count').textContent = 'Raster only · sightings hidden';
       updateLinks(); drawChart(); return;
     }
     obs.forEach(function (o) {

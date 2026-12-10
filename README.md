@@ -1,6 +1,6 @@
 # Snow iNat Map
 
-An interactive, single-page map that plays NOAA snow rasters day by day and overlays
+An interactive, single-page map that plays NOAA snow rasters or the USA-NPN Spring Index day by day and overlays
 [iNaturalist](https://www.inaturalist.org/) observations of any species you choose. Use it to see how
 sightings line up with snowpack, snowmelt or snowfall — for example, spring king boletes
 (*Boletus rex-veris*) fruiting along the retreating snow line.
@@ -9,8 +9,8 @@ Open `snow-inat-map.html` in a browser. There is no build step, server or API ke
 
 ## Features
 
-- **Show what you need:** *Snow + sightings*, *Snow only* (no observations are drawn, and none are
-  downloaded if the page opens this way) or *Sightings only* (no snow raster).
+- **Show what you need:** *Raster + sightings*, *Raster only* (no observations are drawn, and none are
+  downloaded if the page opens this way) or *Sightings only* (no raster).
 - **Several species at once.** Search iNaturalist's taxonomy (species, genus, family…) by common or
   scientific name and add up to 8 to the list. Each gets its own colour (change it with the colour dot
   next to its name), and can be hidden or removed. The default is *Boletus rex-veris*, the spring king
@@ -21,6 +21,9 @@ Open `snow-inat-map.html` in a browser. There is no build step, server or API ke
   snow depth, snow water equivalent (SWE), snow cover, snowpack density, average snowpack
   temperature, 24-hour SWE change, snowmelt, snowfall precipitation, non-snow precipitation,
   surface sublimation and blowing-snow sublimation.
+- **6 Spring Index rasters** from the USA National Phenology Network: first leaf and first bloom as
+  they spread up to the current day, days early or late compared with 1991–2020, and the 1991–2020
+  normal up to the current day. Press play to watch spring move north and uphill, in any year from 1981.
 - **Timeline playback.** Play, pause, step a day at a time, drag across the per-day histogram, or use
   the keyboard (<kbd>Space</kbd> plays/pauses, <kbd>←</kbd>/<kbd>→</kbd> step a day).
 - **Time window.** Sightings within ±8 days of the current date are shown by default (adjustable
@@ -76,6 +79,27 @@ image, linked from the panel.
 | `nsm_surface_sub_24hr` | Surface sublimation, 24 h |
 | `nsm_blowing_snow_sub_24hr` | Blowing-snow sublimation, 24 h |
 
+### USA-NPN Spring Index
+
+Spring Index (SI-x) maps come from the USA National Phenology Network's GeoServer WMS,
+`https://geoserver.usanpn.org/geoserver/wms`, one `GetMap` image per day covering the view plus a 10% margin
+(EPSG:3857, at most 2048 px a side). The next two days are preloaded during playback, and each image is swapped in
+only once it has loaded, so playback does not flash blank. The layers cover the lower 48 states on a ~4 km grid.
+
+| Raster | This year (daily) | Earlier years (one map per year) |
+|---|---|---|
+| First leaf / first bloom — spread up to this day | `si-x:average_leaf_ncep`, `si-x:average_bloom_ncep` with `TIME=<YYYY-MM-DD>` | `si-x:average_leaf_prism`, `si-x:average_bloom_prism` with `TIME=<YYYY>`, 1981 to last year |
+| First leaf / first bloom — days early / late | `si-x:leaf_anomaly`, `si-x:bloom_anomaly` | `si-x:leaf_anomaly_prism`, `si-x:bloom_anomaly_prism`, 1981 to two years ago |
+| 1991–2020 normal up to this day | `si-x:30yr_avg_six_leaf`, `si-x:30yr_avg_six_bloom` (no time) | same |
+
+The day-of-year layers hold the day each place reached the index. The page draws them with its own style,
+sent as `SLD_BODY`: half-month colour bins, and transparent after the current day. That turns each past year's
+single map into a day-by-day spread, and lets this year and earlier years share one key. Anomaly values are
+this year's date minus the 1991–2020 average, so negative is early; they are drawn orange for early and
+purple for late, as on NPN's own maps. Past-year anomaly maps cover the whole year. If the server refuses
+`SLD_BODY`, the page switches to NPN's own styles and legend image (past years are then not cut at the
+current day). Days after today, and years with no published map, show a note in the map key instead.
+
 ### iNaturalist API
 
 Observations are read from `https://api.inaturalist.org/v1/observations`, and species search uses
@@ -129,6 +153,7 @@ OpenStreetMap, Esri and CARTO.
 ## Credits
 
 - Snow data: [NOAA National Operational Hydrologic Remote Sensing Center (NOHRSC)](https://www.nohrsc.noaa.gov/)
+- Spring Index: [USA National Phenology Network](https://www.usanpn.org/data/spring_indices) (USA-NPN)
 - Observations: [iNaturalist](https://www.inaturalist.org/) and its contributors; photos remain under
   their owners' licenses
 - Mapping: [Leaflet](https://leafletjs.com/)
