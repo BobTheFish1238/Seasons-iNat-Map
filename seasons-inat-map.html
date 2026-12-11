@@ -135,6 +135,18 @@
   .sixLegend .tickrow span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
   .sixLegend .tickrow span:first-child { transform: none; left: 0 !important; }
   .sixLegend .tickrow span:last-child { transform: none; left: auto !important; right: 0; }
+  /* perimeters */
+  .btnrow { display: flex; flex-wrap: wrap; gap: 6px; }
+  .btnrow .chip { cursor: pointer; }
+  #perimList { display: grid; gap: 6px; margin-top: 8px; }
+  #perimList:empty { display: none; }
+  .prow { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto; align-items: center; gap: 6px; padding: 6px 6px 6px 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--soft); }
+  .prow .sw { width: 14px; height: 14px; border-radius: 4px; border: 2px dashed currentColor; }
+  .prow .sw.live { border-style: dotted; }
+  .prow .pname { min-width: 0; width: 100%; border: 0; background: transparent; font: inherit; font-weight: 600; font-size: 13px; color: var(--fg); padding: 2px 0; }
+  .prow .pname:focus { outline: 2px solid var(--accent); border-radius: 4px; background: var(--solid); }
+  .prow small { display: block; color: var(--muted); font-size: 11px; line-height: 1.3; }
+  .prow .icon { width: 30px; min-height: 30px; }
   .sixLegend .lgwait { color: var(--muted); font-size: 10.5px; }
   /* map controls ignore the phone's long-press text selection and menus */
   .leaflet-control, #timeline { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -309,6 +321,24 @@
         <div class="rangeRow"><input id="dotSize" type="range" min="2" max="12" value="5" aria-label="Dot size"><output id="dotOut">5</output></div></div>
       <label class="check" id="fadeField"><input id="fade" type="checkbox" checked> Fade sightings further from the current day</label>
       <label class="check" id="obscField"><input id="showObscured" type="checkbox" checked> Show obscured locations (hollow dots)</label>
+    </section>
+
+    <section id="perimSection" data-sec="perim">
+      <h2>Perimeters</h2>
+      <label class="check"><input id="perimOn" type="checkbox"> Outline the sightings on the map</label>
+      <p class="muted" style="margin:2px 0 8px">Joins the outermost sightings of each species, so you see the general area. It follows the slider; with <i>Always on</i> it outlines every sighting.</p>
+      <div class="btnrow">
+        <button id="perimSnap" class="chip" type="button" title="Keep the outline as it is right now">Save outline</button>
+        <button id="perimLive" class="chip" type="button" title="Keep the sightings, so the outline still follows the slider">Save live outline</button>
+      </div>
+      <p class="muted" style="margin:6px 0 0"><b>Save outline</b> keeps the shape you see now. <b>Save live outline</b> keeps the sightings, so the outline still changes with the slider after you switch the species off.</p>
+      <div id="perimList" aria-live="polite"></div>
+      <div class="btnrow" style="margin-top:8px">
+        <button id="perimImport" class="chip" type="button">Import…</button>
+        <input id="perimFile" type="file" accept=".geojson,.json,application/geo+json,application/json" hidden>
+        <button id="perimExport" class="chip" type="button" disabled>Export all</button>
+        <button id="perimShare" class="chip" type="button" disabled>Share all</button>
+      </div>
     </section>
 
     <section data-sec="dates">
@@ -564,7 +594,7 @@
   function savePrefs() {
     prefs = { win: $('win').value, size: $('dotSize').value, op: $('snowOp').value, base: $('basemap').value,
       spring: $('spring').value, plant: $('plant').value, ssrc: $('ssrc').value, sop: $('springOp').value,
-      years: $('years').value, obsShow: obsShow, drawAs: $('drawAs').value,
+      years: $('years').value, obsShow: obsShow, drawAs: $('drawAs').value, perimOn: $('perimOn').checked,
       fade: $('fade').checked, obsc: $('showObscured').checked, speed: $('speed').value, layer: $('layer').value, inView: $('inView').checked, mode: mode,
       taxa: taxa.filter(function (t) { return !t.file; }).map(serT) };
     try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) { /* storage unavailable */ }
@@ -618,6 +648,7 @@
     p.set('d1', $('d1').value); p.set('d2', $('d2').value);
     p.set('date', dayStr(cur)); p.set('layer', $('layer').value);
     if ($('years').value === 'all') p.set('yrs', 'all');
+    if ($('perimOn').checked) p.set('perim', '1');
     if (obsShow === 'all') { p.set('obs', 'all'); if ($('drawAs').value !== 'dots') p.set('draw', $('drawAs').value); }
     if ($('spring').value !== 'off') {
       p.set('spring', $('spring').value);
@@ -1013,11 +1044,15 @@
     var d = L.DomUtil.create('div', 'sixLegend card'); d.hidden = true;
     L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d);
     // touch or hold a colour to read its value (instead of the phone's long-press menu)
-    var shown = null, timer2 = null;
+    // Once a drag starts on the bar it keeps reading the colour under the finger's x position until
+    // the finger lifts, wherever the finger goes.
+    var shown = null, timer2 = null, dragging = null;
     function read(e) {
       var bar = d.querySelector('.bar'); if (!bar) return;
       var r = bar.getBoundingClientRect(), cells = bar.children, x = e.clientX - r.left;
-      if (e.clientY < r.top - 14 || e.clientY > r.bottom + 14 || x < 0 || x > r.width || !cells.length) return;
+      if (!cells.length || !r.width) return;
+      if (dragging === null && (e.clientY < r.top - 14 || e.clientY > r.bottom + 14 || x < 0 || x > r.width)) return;
+      x = Math.max(0, Math.min(r.width - 0.01, x));
       var c = cells[Math.min(cells.length - 1, Math.floor(x / r.width * cells.length))];
       var out = d.querySelector('.readout');
       if (!out) { out = document.createElement('div'); out.className = 'readout'; bar.parentNode.insertBefore(out, bar); }
@@ -1029,9 +1064,18 @@
       clearTimeout(timer2);
       timer2 = setTimeout(function () { var o = d.querySelector('.readout'); if (o) o.remove(); if (shown) shown.classList.remove('on'); shown = null; }, 1800);
     }
-    d.addEventListener('pointerdown', function (e) { if (e.target.closest('.bar')) { d.setPointerCapture(e.pointerId); read(e); } });
-    d.addEventListener('pointermove', function (e) { if (e.buttons || e.pointerType === 'mouse') read(e); });
-    d.addEventListener('pointerup', end); d.addEventListener('pointercancel', end); d.addEventListener('pointerleave', end);
+    d.addEventListener('pointerdown', function (e) {
+      if (!e.target.closest('.bar')) return;
+      dragging = e.pointerId; d.setPointerCapture(e.pointerId); e.preventDefault(); read(e);
+    });
+    d.addEventListener('pointermove', function (e) {
+      if (dragging === e.pointerId) read(e);
+      else if (dragging === null && e.pointerType === 'mouse') read(e);     // hover with a mouse
+    });
+    var stop = function (e) { if (dragging !== null && e.pointerId !== dragging) return; dragging = null; end(); };
+    d.addEventListener('pointerup', stop); d.addEventListener('pointercancel', stop);
+    d.addEventListener('lostpointercapture', stop);
+    d.addEventListener('pointerleave', function () { if (dragging === null) end(); });
     d.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     return d;
   };
@@ -1725,6 +1769,219 @@
   $('pkHex').addEventListener('blur', function () { var t = byUid(colorFor); if (t) this.value = t.color; this.classList.remove('bad'); });
   $('popDone').addEventListener('click', function () { colorFor = null; renderTaxa(); });
 
+  // ---------- perimeters ----------
+  // An outline (convex hull) around each species' sightings shown on the map: the shape you get by
+  // stretching a band around the outermost dots. It follows the slider like the dots do.
+  // Saved perimeters, kept in this browser and exportable as GeoJSON:
+  //   snap: the outline at one moment (fixed rings)
+  //   live: the sightings themselves (position + date), so the outline is redrawn for each day of the
+  //         slider even when the species is switched off or removed.
+  map.createPane('perims'); map.getPane('perims').style.zIndex = 395;
+  var perimLayer = L.layerGroup().addTo(map), PERIM_KEY = 'seasonsinatmap.perimeters', perimSeq = 0;
+  var perims = [];
+  try { perims = JSON.parse(localStorage.getItem(PERIM_KEY) || '[]') || []; } catch (e) { perims = []; }
+  perims.forEach(function (p) { p.id = ++perimSeq; });
+  $('perimOn').checked = !!prefs.perimOn || hash.get('perim') === '1';
+
+  // convex hull of [lat, lng] points (Andrew's monotone chain, with longitude as x)
+  function hull(pts) {
+    var p = pts.map(function (q) { return [q[1], q[0]]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    p = p.filter(function (q, i) { return !i || q[0] !== p[i - 1][0] || q[1] !== p[i - 1][1]; });
+    if (p.length < 3) return p.map(function (q) { return [q[1], q[0]]; });
+    var cross = function (o, a, b) { return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); };
+    var lower = [], upper = [], i;
+    for (i = 0; i < p.length; i++) { while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p[i]) <= 0) lower.pop(); lower.push(p[i]); }
+    for (i = p.length - 1; i >= 0; i--) { while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p[i]) <= 0) upper.pop(); upper.push(p[i]); }
+    upper.pop(); lower.pop();
+    return lower.concat(upper).map(function (q) { return [q[1], q[0]]; });
+  }
+  // draw one outline: a polygon for 3+ corners, a line for 2, nothing for 1
+  function drawRing(ring, color, style) {
+    var o = { pane: 'perims', interactive: false, color: color, weight: style === 'live' ? 2.5 : 2, opacity: 0.95,
+      fillColor: color, fillOpacity: style === 'now' ? 0.1 : 0.06, dashArray: style === 'snap' ? '7 5' : style === 'live' ? '2 6' : null, lineCap: 'round' };
+    if (ring.length >= 3) perimLayer.addLayer(L.polygon(ring, o));
+    else if (ring.length === 2) perimLayer.addLayer(L.polyline(ring, o));
+  }
+  // is a sighting on day `day` (day of year matching when doy) shown on the current day?
+  function inWindow(day, doy, w, all) {
+    if (all) return true;
+    if (!doy) return Math.abs(day - cur) <= w;
+    var d = Math.abs(doyOf(day) - doyOf(cur)); return Math.min(d, 365 - d) <= w;
+  }
+  function shownPoints(t) {
+    var w = +$('win').value, all = obsShow === 'all', showObs = $('showObscured').checked, doy = allYears();
+    return obs.filter(function (o) { return o.tx === t && (showObs || !o.obscured) && inWindow(o.day, doy, w, all); })
+      .map(function (o) { return [o.lat, o.lon]; });
+  }
+  function syncPerims() {
+    perimLayer.clearLayers();
+    var w = +$('win').value, all = obsShow === 'all';
+    // the outline around what is on the map now
+    if ($('perimOn').checked && mode !== 'snow') taxa.forEach(function (t) { if (t.on) drawRing(hull(shownPoints(t)), t.color, 'now'); });
+    // saved ones: always drawn when ticked, whatever the species and show settings
+    perims.forEach(function (p) {
+      if (!p.on) return;
+      if (p.kind === 'live') {
+        drawRing(hull(p.pts.filter(function (q) { return inWindow(q[2], p.doy, w, all); })), p.color, 'live');
+      } else p.rings.forEach(function (r) { drawRing(r, p.color, 'snap'); });
+    });
+  }
+  var r4 = function (v) { return Math.round(v * 1e4) / 1e4; };
+  function savePerims() {
+    try { localStorage.setItem(PERIM_KEY, JSON.stringify(perims.map(function (p) { var c = Object.assign({}, p); delete c.id; return c; }))); return true; }
+    catch (e) { setStatus('Browser storage is full. Export some perimeters, then delete them here.', 'err'); return false; }
+  }
+  function addPerims(list, what) {
+    if (!list.length) { setStatus('No sightings on the map to outline. Load observations or move the slider first.', 'err'); return; }
+    list.forEach(function (p) { p.id = ++perimSeq; p.on = true; perims.push(p); });
+    if (!savePerims()) { perims = perims.filter(function (p) { return list.indexOf(p) < 0; }); }
+    else setStatus('Saved ' + list.length + ' ' + what + (list.length === 1 ? '' : 's') + '.');
+    renderPerimList(); syncPerims();
+  }
+  function whenLabel() {
+    var w = +$('win').value;
+    if (obsShow === 'all') return 'all loaded sightings';
+    return (allYears() ? md(cur) + ', all years' : mdy(cur)) + ' ±' + w + ' d';
+  }
+  $('perimSnap').addEventListener('click', function () {
+    var list = [];
+    taxa.forEach(function (t) {
+      if (!t.on) return;
+      var ring = hull(shownPoints(t));
+      if (ring.length >= 2) list.push({ kind: 'snap', name: displayName(t) + ' · ' + whenLabel(), color: t.color, taxon: t.name || displayName(t),
+        rings: [ring.map(function (q) { return [r4(q[0]), r4(q[1])]; })], note: 'Outline · ' + whenLabel(), created: Date.now() });
+    });
+    addPerims(list, 'outline');
+  });
+  $('perimLive').addEventListener('click', function () {
+    var list = [], doy = allYears(), showObs = $('showObscured').checked;
+    taxa.forEach(function (t) {
+      if (!t.on) return;
+      var pts = obs.filter(function (o) { return o.tx === t && (showObs || !o.obscured); }).map(function (o) { return [r4(o.lat), r4(o.lon), o.day]; });
+      if (pts.length >= 2) {
+        var d = pts.map(function (q) { return q[2]; }), lo = Math.min.apply(null, d), hi = Math.max.apply(null, d);
+        list.push({ kind: 'live', name: displayName(t) + ' · live', color: t.color, taxon: t.name || displayName(t), doy: doy, pts: pts,
+          note: 'Live · ' + pts.length.toLocaleString() + ' sightings · ' + (doy ? 'all years' : dayStr(lo) + ' to ' + dayStr(hi)), created: Date.now() });
+      }
+    });
+    addPerims(list, 'live outline');
+  });
+
+  // the saved list in the panel
+  function renderPerimList() {
+    var el = $('perimList');
+    el.innerHTML = perims.map(function (p) {
+      return '<div class="prow" data-id="' + p.id + '">' +
+        '<input type="checkbox" class="pon"' + (p.on ? ' checked' : '') + ' aria-label="Show ' + esc(p.name) + '">' +
+        '<i class="sw' + (p.kind === 'live' ? ' live' : '') + '" style="color:' + esc(p.color) + ';background:' + esc(p.color) + '22"></i>' +
+        '<div style="min-width:0"><input class="pname" value="' + esc(p.name) + '" aria-label="Name"><small>' + esc(p.note || (p.kind === 'live' ? 'Live outline' : 'Outline')) + '</small></div>' +
+        '<button class="icon pshare" type="button" aria-label="Share or download ' + esc(p.name) + '" title="Share / download">' +
+          '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button>' +
+        '<button class="icon pdel" type="button" aria-label="Delete ' + esc(p.name) + '" title="Delete">' +
+          '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
+    }).join('');
+    $('perimExport').disabled = $('perimShare').disabled = !perims.length;
+  }
+  function perimById(el) { var row = el.closest('.prow'); var id = row && +row.getAttribute('data-id'); return perims.filter(function (p) { return p.id === id; })[0]; }
+  $('perimList').addEventListener('change', function (e) {
+    var p = perimById(e.target); if (!p) return;
+    if (e.target.classList.contains('pon')) { p.on = e.target.checked; syncPerims(); }
+    if (e.target.classList.contains('pname')) p.name = e.target.value.trim() || p.name;
+    savePerims();
+  });
+  $('perimList').addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.classList.contains('pname')) e.target.blur(); });
+  $('perimList').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var p = perimById(b); if (!p) return;
+    if (b.classList.contains('pdel')) {
+      perims = perims.filter(function (q) { return q !== p; }); savePerims(); renderPerimList(); syncPerims();
+      setStatus('Deleted “' + p.name + '”.');
+    } else if (b.classList.contains('pshare')) sharePerims([p], true);
+  });
+
+  // GeoJSON: outlines as Polygon/LineString, live outlines as MultiPoint with a date per point
+  function toGeoJSON(list) {
+    var ll = function (q) { return [q[1], q[0]]; };
+    return { type: 'FeatureCollection', features: list.map(function (p) {
+      var props = { name: p.name, color: p.color, taxon: p.taxon || '', kind: p.kind === 'live' ? 'live' : 'outline', note: p.note || '',
+        created: new Date(p.created || Date.now()).toISOString(), source: 'Seasons iNat Map' };
+      if (p.kind === 'live') {
+        props.dates = p.pts.map(function (q) { return dayStr(q[2]); }); props.allYears = !!p.doy;
+        return { type: 'Feature', properties: props, geometry: { type: 'MultiPoint', coordinates: p.pts.map(ll) } };
+      }
+      var polys = p.rings.filter(function (r) { return r.length >= 3; }).map(function (r) { var c = r.map(ll); c.push(c[0]); return [c]; });
+      var geom = polys.length === 1 ? { type: 'Polygon', coordinates: polys[0] } : polys.length ? { type: 'MultiPolygon', coordinates: polys }
+        : { type: 'LineString', coordinates: p.rings[0].map(ll) };
+      return { type: 'Feature', properties: props, geometry: geom };
+    }) };
+  }
+  function fileFor(list) {
+    var base = list.length === 1 ? list[0].name.replace(/[^\w\- ]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) : 'perimeters ' + dayStr(todayNum());
+    return new File([JSON.stringify(toGeoJSON(list))], (base || 'perimeter') + '.geojson', { type: 'application/geo+json' });
+  }
+  function download(file) {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  }
+  // the phone's share sheet where the browser can share files; otherwise a download
+  function sharePerims(list, share) {
+    var file = fileFor(list);
+    if (share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: file.name, text: 'Perimeter from Seasons iNat Map — open it there with Perimeters → Import.' })
+        .catch(function (e) { if (e && e.name !== 'AbortError') download(file); });
+    } else { download(file); setStatus('Downloaded ' + file.name + '. Open it in Seasons iNat Map with Perimeters → Import.'); }
+  }
+  $('perimExport').addEventListener('click', function () { if (perims.length) sharePerims(perims, false); });
+  $('perimShare').addEventListener('click', function () { if (perims.length) sharePerims(perims, true); });
+
+  // import: our own files, or any GeoJSON with polygons, lines or points (shown as fixed outlines)
+  function fromGeoJSON(j, fname) {
+    var feats = j.type === 'FeatureCollection' ? j.features : j.type === 'Feature' ? [j] : [{ type: 'Feature', properties: {}, geometry: j }];
+    var out = [], palette = ['#e8590c', '#1c7ed6', '#2f9e44', '#ae3ec9', '#f08c00', '#0ca678'];
+    var la = function (c) { return [+c[1], +c[0]]; };
+    (feats || []).forEach(function (f, i) {
+      var g = f && f.geometry, pr = (f && f.properties) || {};
+      if (!g || !g.coordinates) return;
+      var name = String(pr.name || pr.title || (fname.replace(/\.[^.]+$/, '') + (feats.length > 1 ? ' ' + (i + 1) : ''))).slice(0, 120);
+      var color = /^#[0-9a-f]{6}$/i.test(pr.color || '') ? pr.color : palette[out.length % palette.length];
+      var base = { name: name, color: color, taxon: pr.taxon || '', created: Date.parse(pr.created) || Date.now() };
+      if (g.type === 'MultiPoint' && pr.kind === 'live' && Array.isArray(pr.dates) && pr.dates.length === g.coordinates.length) {
+        var pts = g.coordinates.map(function (c, k) { var d = dayNum(pr.dates[k]); return [r4(+c[1]), r4(+c[0]), d]; })
+          .filter(function (q) { return isFinite(q[0]) && isFinite(q[1]) && isFinite(q[2]); });
+        if (pts.length >= 2) out.push(Object.assign(base, { kind: 'live', doy: !!pr.allYears, pts: pts, note: pr.note || 'Live · ' + pts.length + ' sightings' }));
+        return;
+      }
+      var rings = [];
+      if (g.type === 'Polygon') rings = [g.coordinates[0]];
+      else if (g.type === 'MultiPolygon') rings = g.coordinates.map(function (pg) { return pg[0]; });
+      else if (g.type === 'LineString') rings = [g.coordinates];
+      else if (g.type === 'MultiPoint') rings = [hull(g.coordinates.map(la)).map(function (q) { return [q[1], q[0]]; })];
+      rings = rings.map(function (r) {
+        r = (r || []).map(la).filter(function (q) { return isFinite(q[0]) && isFinite(q[1]); });
+        if (r.length > 3 && r[0][0] === r[r.length - 1][0] && r[0][1] === r[r.length - 1][1]) r.pop();
+        return r;
+      }).filter(function (r) { return r.length >= 2; });
+      if (rings.length) out.push(Object.assign(base, { kind: 'snap', rings: rings, note: pr.note || 'Outline · imported' }));
+    });
+    return out;
+  }
+  $('perimFile').addEventListener('change', function () {
+    var f = this.files && this.files[0]; this.value = '';
+    if (!f) return;
+    f.text().then(function (txt) {
+      var list = fromGeoJSON(JSON.parse(txt), f.name);
+      if (!list.length) throw new Error('no shapes');
+      addPerims(list, 'imported perimeter');
+      var b = L.latLngBounds([]);
+      list.forEach(function (p) { (p.kind === 'live' ? [p.pts] : p.rings).forEach(function (r) { r.forEach(function (q) { b.extend([q[0], q[1]]); }); }); });
+      if (b.isValid()) map.fitBounds(b.pad(0.1));
+    }).catch(function () { setStatus('Could not read ' + f.name + ' — it needs to be a GeoJSON file (.geojson or .json).', 'err'); });
+  });
+  $('perimImport').addEventListener('click', function () { $('perimFile').click(); });
+  $('perimOn').addEventListener('change', function () { savePrefs(); writeHash(); syncPerims(); });
+  renderPerimList();
+
   // ---------- drawing ----------
   // allYears: the loaded sightings come from every year and are matched to the timeline by day of year.
   // obsShow 'all': draw every loaded sighting at once, ignoring the slider.
@@ -1779,7 +2036,7 @@
     $('date').textContent = dayLabel(cur);
     $('slider').value = cur - start;
     setSnowDay(cur); syncSpring(); preload(cur + 1); preload(cur + 2);
-    obsFields(); syncInatTiles();
+    obsFields(); syncInatTiles(); syncPerims();
     if (mode === 'snow') {
       $('count').textContent = 'Maps only · sightings hidden';
       updateLinks(); drawChart(); return;

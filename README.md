@@ -42,7 +42,8 @@ Open `seasons-inat-map.html` in a browser. There is no build step, server or API
   Alaska versions are used automatically when the map is centred on Alaska. When a layer has no map for the
   current day, the key on the map says why and what range it covers. Keys for NPN-styled layers are drawn as
   a horizontal colour bar from GeoServer's JSON legend (NPN's legend image, at full size, if that can't be
-  read); touch or hold a colour in any key to read its value.
+  read); touch or hold a colour in any key to read its value, and drag along the bar (your finger can leave the
+  key) to read the others.
 - **Suggested layers** are marked ★: for the spring king bolete, snow depth (the retreating snow line) with
   first bloom underneath (where spring has properly arrived).
 - **Timeline playback.** Play, pause, step a day at a time, drag across the per-day histogram, or use
@@ -70,6 +71,16 @@ Open `seasons-inat-map.html` in a browser. There is no build step, server or API
   image (with legend) for the selected raster.
 - **Shareable links.** The address bar keeps the species and their colours, dates, current day, raster, quality filter and
   map view and what is shown, so *Copy link to this view* reopens exactly what you see.
+- **Perimeters.** Tick *Outline the sightings on the map* to draw a line around the outermost sightings
+  of each species (its convex hull), in the species' colour. It follows the slider, or outlines every
+  sighting when *Always on* is ticked.
+  - *Save outline* keeps the shape you see now (dashed).
+  - *Save live outline* keeps the sightings themselves (dotted), so the outline still changes with the
+    slider after you switch the species off or remove it. It uses the current ±days window.
+  - Saved perimeters are listed in the panel, where you can show or hide, rename, share or delete each one.
+    They are kept in your browser. *Export all* downloads them as a GeoJSON file; *Share* opens the phone's
+    share sheet where the browser supports it (otherwise it downloads). *Import…* reads those files back,
+    and any other GeoJSON with polygons, lines or points.
 - **Large datasets.** Load an iNaturalist export (`.zip` or `.csv`) when you need more than 20,000
   observations of a species.
 - **Smooth zoom:** pinch and scroll zoom stop wherever you leave them, not only at whole zoom levels.
