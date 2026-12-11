@@ -136,6 +136,12 @@
   .sixLegend .tickrow span:first-child { transform: none; left: 0 !important; }
   .sixLegend .tickrow span:last-child { transform: none; left: auto !important; right: 0; }
   .sixLegend .lgwait { color: var(--muted); font-size: 10.5px; }
+  /* map controls ignore the phone's long-press text selection and menus */
+  .leaflet-control, #timeline { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .sixLegend .bar { touch-action: none; cursor: crosshair; }
+  .sixLegend .bar i.on { box-shadow: inset 0 0 0 2px var(--fg); }
+  .sixLegend .readout { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .sixLegend .readout i { width: 12px; height: 12px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.2); }
   /* NPN's legend image at its own size (readable); tall ones scroll inside the key */
   .sixLegend .lgimg { max-height: 240px; overflow: auto; border-radius: 4px; background: #fff; overscroll-behavior: contain; }
   .sixLegend .lgimg img { display: block; max-width: none; width: auto; height: auto; border-radius: 0; }
@@ -297,19 +303,8 @@
 
     <section id="obsSection" data-sec="obs">
       <h2>Observations</h2>
-      <div class="seg seg2" id="obsShow" role="group" aria-label="Which sightings to draw">
-        <button type="button" data-v="day" aria-pressed="true">Around the current day</button>
-        <button type="button" data-v="all" aria-pressed="false">All at once</button>
-      </div>
       <div class="field" id="winField"><span>Days either side of the current day</span>
         <div class="rangeRow"><input id="win" type="range" min="0" max="30" value="8" aria-label="Days either side of the current day"><output id="winOut">±8 d</output></div></div>
-      <label class="field" id="drawField" hidden><span>Draw as</span>
-        <select id="drawAs">
-          <option value="dots">Dots — loaded sightings, tap for details</option>
-          <option value="points">iNaturalist points — no download limit</option>
-          <option value="grid">iNaturalist grid — counts per cell</option>
-          <option value="heatmap">iNaturalist heatmap</option>
-        </select></label>
       <div class="field" id="dotField"><span>Dot size</span>
         <div class="rangeRow"><input id="dotSize" type="range" min="2" max="12" value="5" aria-label="Dot size"><output id="dotOut">5</output></div></div>
       <label class="check" id="fadeField"><input id="fade" type="checkbox" checked> Fade sightings further from the current day</label>
@@ -331,9 +326,17 @@
       <label class="field"><span>Years</span>
         <select id="years">
           <option value="range">Only these dates</option>
-          <option value="all">Every year — same time of year</option>
+          <option value="all">All years</option>
         </select></label>
       <p class="muted" id="yearsNote" hidden style="margin:-2px 0 8px">Loads sightings from every year in these months and lines them up by date, so on Apr 15 you see what has been found around Apr 15 in any year.</p>
+      <label class="check" style="margin-bottom:8px"><input id="alwaysOn" type="checkbox"> Always on — show every sighting at once, whatever the slider's date</label>
+      <label class="field" id="drawField" hidden><span>Draw as</span>
+        <select id="drawAs">
+          <option value="dots">Dots — loaded sightings, tap for details</option>
+          <option value="points">iNaturalist points — no download limit</option>
+          <option value="grid">iNaturalist grid — counts per cell</option>
+          <option value="heatmap">iNaturalist heatmap</option>
+        </select></label>
       <label class="field"><span>Quality</span>
         <select id="quality">
           <option value="any">All observations</option>
@@ -469,7 +472,7 @@
     <section>
       <details class="help">
         <summary>Need more than 20,000 observations?</summary>
-        <p>The loader stops at 20,000 per species to stay within iNaturalist's API limits. To just see where a species has been found, choose <i>All at once</i> → <i>iNaturalist points</i>, which has no limit. To get every record, use an export:</p>
+        <p>The loader stops at 20,000 per species to stay within iNaturalist's API limits. To just see where a species has been found, tick <i>Always on</i> and choose <i>iNaturalist points</i>, which has no limit. To get every record, use an export:</p>
         <ol>
           <li>Sign in at inaturalist.org (exports need an account).</li>
           <li>Open <a id="exportLink" href="https://www.inaturalist.org/observations/export" target="_blank" rel="noopener">the export page</a> — it opens with your species and dates filled in.</li>
@@ -625,7 +628,7 @@
     }
     if ($('quality').value !== 'any') p.set('q', $('quality').value);
     if (mode !== 'both') p.set('show', mode);
-    var c = map.getCenter(); p.set('map', map.getZoom() + '/' + c.lat.toFixed(3) + '/' + c.lng.toFixed(3));
+    var c = map.getCenter(); p.set('map', +map.getZoom().toFixed(2) + '/' + c.lat.toFixed(3) + '/' + c.lng.toFixed(3));
     history.replaceState(null, '', '#' + p.toString());
   }
 
@@ -645,9 +648,15 @@
 
   // ---------- map ----------
   var mapView = (hash.get('map') || '').split('/').map(Number);
-  var map = L.map('map', { zoomControl: false }).setView(
+  // zoomSnap 0: pinch and wheel zoom stop wherever you leave them, not only at whole zoom levels
+  var map = L.map('map', { zoomControl: false, zoomSnap: 0, zoomDelta: 0.5, wheelPxPerZoomLevel: 90 }).setView(
     mapView.length === 3 && mapView.every(isFinite) ? [mapView[1], mapView[2]] : [46.0, -121.5], mapView.length === 3 && isFinite(mapView[0]) ? mapView[0] : 7);
   L.control.zoom({ position: 'bottomright' }).addTo(map);
+  // Firefox on Android turns a long press on the map's controls into text selection or its own menu,
+  // which made the controls disappear; long presses on them do nothing instead.
+  [map.getContainer().querySelector('.leaflet-control-container'), document.getElementById('timeline')].forEach(function (el) {
+    if (el) el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  });
   L.control.scale({ position: 'bottomright', imperial: true, maxWidth: 90 }).addTo(map);
   var bases = {
     topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: 'Map: &copy; OpenTopoMap (CC-BY-SA), &copy; OpenStreetMap' }),
@@ -1004,7 +1013,32 @@
 
   // key on the map, shown while a spring layer is on
   var springCtl = L.control({ position: 'topright' });
-  springCtl.onAdd = function () { var d = L.DomUtil.create('div', 'sixLegend card'); d.hidden = true; L.DomEvent.disableClickPropagation(d); return d; };
+  springCtl.onAdd = function () {
+    var d = L.DomUtil.create('div', 'sixLegend card'); d.hidden = true;
+    L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d);
+    // touch or hold a colour to read its value (instead of the phone's long-press menu)
+    var shown = null, timer2 = null;
+    function read(e) {
+      var bar = d.querySelector('.bar'); if (!bar) return;
+      var r = bar.getBoundingClientRect(), cells = bar.children, x = e.clientX - r.left;
+      if (e.clientY < r.top - 14 || e.clientY > r.bottom + 14 || x < 0 || x > r.width || !cells.length) return;
+      var c = cells[Math.min(cells.length - 1, Math.floor(x / r.width * cells.length))];
+      var out = d.querySelector('.readout');
+      if (!out) { out = document.createElement('div'); out.className = 'readout'; bar.parentNode.insertBefore(out, bar); }
+      out.innerHTML = '<i style="background:' + c.style.background + '"></i>' + esc(c.title);
+      if (shown) shown.classList.remove('on'); shown = c; c.classList.add('on');
+      clearTimeout(timer2);
+    }
+    function end() {
+      clearTimeout(timer2);
+      timer2 = setTimeout(function () { var o = d.querySelector('.readout'); if (o) o.remove(); if (shown) shown.classList.remove('on'); shown = null; }, 1800);
+    }
+    d.addEventListener('pointerdown', function (e) { if (e.target.closest('.bar')) { d.setPointerCapture(e.pointerId); read(e); } });
+    d.addEventListener('pointermove', function (e) { if (e.buttons || e.pointerType === 'mouse') read(e); });
+    d.addEventListener('pointerup', end); d.addEventListener('pointercancel', end); d.addEventListener('pointerleave', end);
+    d.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    return d;
+  };
   springCtl.addTo(map);
   // NPN's own legends. Their images are tall, narrow strips (one row per colour), far too small once
   // shrunk to fit the key. So: ask GeoServer for the legend as JSON and draw a horizontal bar like ours;
@@ -1046,7 +1080,23 @@
         return '<span style="left:' + ((i + 0.5) / n * 100) + '%">' + esc(e2s(entries[i].label)) + '</span>';
       }).join('') + '</div>';
   }
-  var e2s = function (t) { return t.length > 9 ? t.slice(0, 8) + '…' : t; };
+  // 12000 -> 12k; long text is shortened
+  var e2s = function (t) {
+    var v = Number(t);
+    if (t !== '' && isFinite(v) && Math.abs(v) >= 1000) return (Math.round(v / 100) / 10) + 'k';
+    return t.length > 9 ? t.slice(0, 8) + '…' : t;
+  };
+  // hide tick labels that would run into the one before (the last label always stays)
+  function pruneTicks(el) {
+    var sp = el.querySelectorAll('.tickrow span'); if (sp.length < 3) return;
+    var kept = [sp[0]];
+    for (var i = 1; i < sp.length; i++) {
+      var prev = kept[kept.length - 1].getBoundingClientRect(), r = sp[i].getBoundingClientRect();
+      if (r.left >= prev.right + 4) { kept.push(sp[i]); continue; }
+      if (i === sp.length - 1) { if (kept.length > 1) { kept.pop().style.visibility = 'hidden'; kept.push(sp[i]); } else sp[i].style.visibility = 'hidden'; }
+      else sp[i].style.visibility = 'hidden';
+    }
+  }
   function namedLegend(layer) {
     var d = legendData[layer];
     if (!d) { loadLegend(layer); d = 'pending'; }
@@ -1065,6 +1115,7 @@
       // keep the key (and NPN's image) in place while only the date line changes, so playback does not flicker
       if (!force && el.getAttribute('data-key') === key && el.querySelector('.src')) { el.querySelector('.src').outerHTML = srcHtml; return; }
       el.innerHTML = h + namedLegend(s.layer) + srcHtml;
+      pruneTicks(el);
       d = legendData[s.layer];
       el.setAttribute('data-key', s.layer + '|' + s.label + '|' + (d === 'pending' ? 'wait' : d ? 'ready' : 'none'));
       return;
@@ -1508,7 +1559,7 @@
       ? ' from your saved copy (' + ago(Date.now() - Math.min.apply(null, saved.map(function (t) { return t.fromSaved; }))) + ')'
       : ' (' + saved.length + ' from your saved copy)';
     msg += '.';
-    if (capped.length) msg += ' Stopped at ' + MAX_RESULTS.toLocaleString() + ' for ' + capped.map(displayName).join(', ') + ' — narrow the dates or area, use “All at once → iNaturalist points”, or an export.';
+    if (capped.length) msg += ' Stopped at ' + MAX_RESULTS.toLocaleString() + ' for ' + capped.map(displayName).join(', ') + ' — narrow the dates or area, use “Always on → iNaturalist points”, or an export.';
     if (failed.length) msg += ' Could not load ' + failed.map(displayName).join(', ') + ': ' + failed[0].error;
     setStatus(msg, capped.length || failed.length ? 'err' : '');
     $('refresh').hidden = !saved.length;
@@ -1694,7 +1745,7 @@
   function useTiles() { return obsShow === 'all' && $('drawAs').value !== 'dots'; }
   function obsFields() {
     var all = obsShow === 'all', tiles = useTiles();
-    document.querySelectorAll('#obsShow button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-v') === obsShow ? 'true' : 'false'); });
+    $('alwaysOn').checked = all;
     $('winField').hidden = all; $('drawField').hidden = !all;
     $('fadeField').hidden = all; $('dotField').hidden = $('obscField').hidden = tiles;
     $('yearsNote').hidden = $('years').value !== 'all';
@@ -1753,7 +1804,7 @@
     });
     var yrs = allYears() ? ' from every year' : '';
     if (tiles) $('count').textContent = 'iNaturalist ' + $('drawAs').value + ' · ' + ($('years').value === 'all' ? 'every year, these months' : $('d1').value + ' to ' + $('d2').value);
-    else if (all) $('count').textContent = shown.toLocaleString() + ' sighting' + (shown === 1 ? '' : 's') + yrs + ', all at once';
+    else if (all) $('count').textContent = shown.toLocaleString() + ' sighting' + (shown === 1 ? '' : 's') + yrs + ', always on';
     else $('count').textContent = shown.toLocaleString() + ' sighting' + (shown === 1 ? '' : 's') + yrs + ' within ±' + w + ' days · ' + countAt(cur) + ' on this ' + (allYears() ? 'date' : 'day');
     updateLinks();
     drawChart();
@@ -1777,10 +1828,7 @@
   $('prev').addEventListener('click', function () { cur = Math.max(start, cur - 1); update(); writeHash(); });
   $('next').addEventListener('click', function () { cur = Math.min(end, cur + 1); update(); writeHash(); });
   ['win', 'fade', 'dotSize', 'showObscured'].forEach(function (id) { $(id).addEventListener('input', function () { savePrefs(); update(); }); });
-  $('obsShow').addEventListener('click', function (e) {
-    var b = e.target.closest('button'); if (!b) return;
-    obsShow = b.getAttribute('data-v'); savePrefs(); writeHash(); update();
-  });
+  $('alwaysOn').addEventListener('change', function () { obsShow = this.checked ? 'all' : 'day'; savePrefs(); writeHash(); update(); });
   $('drawAs').addEventListener('change', function () { savePrefs(); writeHash(); update(); });
   // switching between "these dates" and "every year" needs different sightings, so load them
   $('years').addEventListener('change', function () { savePrefs(); obsFields(); if (taxa.length) loadAll(); else writeHash(); });

@@ -40,17 +40,19 @@ Open `seasons-inat-map.html` in a browser. There is no build step, server or API
   - *Pheno forecast:* buffelgrass green-up (Arizona).
 
   Alaska versions are used automatically when the map is centred on Alaska. When a layer has no map for the
-  current day, the key on the map says why and what range it covers.
+  current day, the key on the map says why and what range it covers. Keys for NPN-styled layers are drawn as
+  a horizontal colour bar from GeoServer's JSON legend (NPN's legend image, at full size, if that can't be
+  read); touch or hold a colour in any key to read its value.
 - **Suggested layers** are marked ★: for the spring king bolete, snow depth (the retreating snow line) with
   first bloom underneath (where spring has properly arrived).
 - **Timeline playback.** Play, pause, step a day at a time, drag across the per-day histogram, or use
   the keyboard (<kbd>Space</kbd> plays/pauses, <kbd>←</kbd>/<kbd>→</kbd> step a day).
 - **Time window.** Sightings within ±8 days of the current date are shown by default (adjustable
   0–30). Today's sightings are drawn larger, and others can fade with distance in time.
-- **Every year, same time of year.** Set *Years* to *Every year* and the page loads sightings from all years
+- **All years.** Set *Years* to *All years* and the page loads sightings from all years
   in the months of your date range, then matches them to the timeline by day of year: on Apr 15 you see what
   has been found around Apr 15 in any year, and the histogram shows when the species usually appears.
-- **All at once.** Show every loaded sighting regardless of the slider, as dots, or as iNaturalist's own
+- **Always on.** Tick *Always on* (under *Years*) to show every loaded sighting regardless of the slider, as dots, or as iNaturalist's own
   *points*, *grid* or *heatmap* map tiles. The tiles have no download limit (they cover every matching
   sighting, not just the ones loaded), but cannot be clicked for details.
 - **Custom colours:** pick from presets, or any colour from hue / saturation / lightness sliders or a hex
@@ -70,6 +72,7 @@ Open `seasons-inat-map.html` in a browser. There is no build step, server or API
   map view and what is shown, so *Copy link to this view* reopens exactly what you see.
 - **Large datasets.** Load an iNaturalist export (`.zip` or `.csv`) when you need more than 20,000
   observations of a species.
+- **Smooth zoom:** pinch and scroll zoom stop wherever you leave them, not only at whole zoom levels.
 - **More map, less chrome:** compact timeline, zoom and scale tucked bottom-right above the timeline, map
   keys in the top-right corner, a small status pill at the top, panel sections that collapse (and stay the
   way you left them), and a panel you can hide on wide screens.
@@ -174,11 +177,11 @@ Observations are read from `https://api.inaturalist.org/v1/observations`, and sp
 - **Fewer, larger requests:** `per_page=200`, the maximum.
 - **No deep paging:** results are sorted with `order_by=id&order=asc` and paged with `id_above` (the
   method iNaturalist recommends for going past 10,000 results), and loading stops at 20,000 observations per
-  species (100 requests). For more, use *All at once → iNaturalist points* to see them, or an iNaturalist
+  species (100 requests). For more, use *Always on → iNaturalist points* to see them, or an iNaturalist
   export to load them.
 - **Map tiles for big views:** *iNaturalist points / grid / heatmap* use `/v1/points`, `/v1/grid` and
   `/v1/heatmap` tiles with the same filters, one tile layer per species in its colour.
-- **Every year:** the *Every year* option sends `month=` (the months the date range covers) instead of
+- **All years:** the *All years* option sends `month=` (the months the date range covers) instead of
   `d1`/`d2`; those results are saved for 24 hours.
 - **No repeat requests:** completed result sets are saved in the browser with an expiry (see
   *Saved observations*), individual responses are cached for the session; species search is debounced and drops
