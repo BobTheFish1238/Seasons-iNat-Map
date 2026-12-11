@@ -76,7 +76,7 @@ Open `seasons-inat-map.html` in a browser. There is no build step, server or API
 - **More map, less chrome:** compact timeline, zoom and scale tucked bottom-right above the timeline, map
   keys in the top-right corner, a small status pill at the top, panel sections that collapse (and stay the
   way you left them), and a panel you can hide on wide screens.
-- Base maps: topographic, OpenStreetMap, satellite, light and dark. Works on phones: the controls become a
+- Base maps: topographic, OpenStreetMap and satellite. Works on phones: the controls become a
   bottom sheet that you resize by dragging its handle (it stays at the height you leave it), and that closes
   when dragged to the bottom or when you tap the map. Follows the system light/dark theme. Display
   preferences are remembered in your browser.
@@ -220,7 +220,7 @@ python3 -m http.server 8000
 ```
 
 Leaflet 1.9.4 and JSZip 3.10.1 load from cdnjs. Base map tiles come from OpenTopoMap,
-OpenStreetMap, Esri and CARTO.
+OpenStreetMap and Esri.
 
 ## Credits
 
