@@ -130,10 +130,17 @@
   .sixLegend .ticks { display: flex; justify-content: space-between; color: var(--muted); font-size: 10.5px; }
   .sixLegend .ticks.m { display: grid; grid-template-columns: repeat(12, 1fr); white-space: nowrap; font-size: 10px; }
   .sixLegend .src { color: var(--muted); line-height: 1.25; font-size: 10.5px; }
-  .sixLegend img { max-width: 100%; display: block; background: #fff; border-radius: 4px; }
-  .sixLegend img { max-height: 170px; object-fit: contain; object-position: left top; }
+
+  .sixLegend .tickrow { position: relative; height: 13px; color: var(--muted); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+  .sixLegend .tickrow span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+  .sixLegend .tickrow span:first-child { transform: none; left: 0 !important; }
+  .sixLegend .tickrow span:last-child { transform: none; left: auto !important; right: 0; }
+  .sixLegend .lgwait { color: var(--muted); font-size: 10.5px; }
+  /* NPN's legend image at its own size (readable); tall ones scroll inside the key */
+  .sixLegend .lgimg { max-height: 240px; overflow: auto; border-radius: 4px; background: #fff; overscroll-behavior: contain; }
+  .sixLegend .lgimg img { display: block; max-width: none; width: auto; height: auto; border-radius: 0; }
   .sixLegend .src.note { color: var(--fg); }
-  @media (max-width: 900px) { .sixLegend { width: 150px; } .sixLegend .src:not(.note) { display: none; } .sixLegend img { max-height: 120px; } .taxaLegend { max-width: 140px; } }
+  @media (max-width: 900px) { .sixLegend { width: 150px; } .sixLegend .src:not(.note) { display: none; } .sixLegend .lgimg { max-height: 170px; } .taxaLegend { max-width: 140px; } }
   .pk-row { display: grid; grid-template-columns: 76px 1fr; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
   input.pk { -webkit-appearance: none; appearance: none; height: 16px; border-radius: 8px; border: 1px solid var(--line); margin: 0; }
   input.pk::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 2px solid #222; box-shadow: 0 1px 3px rgba(0,0,0,.35); cursor: pointer; }
@@ -999,15 +1006,70 @@
   var springCtl = L.control({ position: 'topright' });
   springCtl.onAdd = function () { var d = L.DomUtil.create('div', 'sixLegend card'); d.hidden = true; L.DomEvent.disableClickPropagation(d); return d; };
   springCtl.addTo(map);
-  function renderSpringLegend(s) {
+  // NPN's own legends. Their images are tall, narrow strips (one row per colour), far too small once
+  // shrunk to fit the key. So: ask GeoServer for the legend as JSON and draw a horizontal bar like ours;
+  // if the browser may not read it (no CORS), show NPN's image at its own size, scrolling if it is tall.
+  var legendData = {};      // layer -> { entries } | 'img' | 'pending'
+  function legendUrl(layer, fmt) {
+    return NPN_WMS + '?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetLegendGraphic&LAYER=' + encodeURIComponent(layer) + '&FORMAT=' + fmt +
+      (fmt === 'image/png' ? '&WIDTH=16&HEIGHT=12&LEGEND_OPTIONS=' + encodeURIComponent('fontAntiAliasing:true;fontSize:11;dx:4;forceLabels:on') : '');
+  }
+  // colour-map entries from GeoServer's JSON legend, wherever they sit in it
+  function legendEntries(j) {
+    var out = [];
+    (function walk(o) {
+      if (!o || typeof o !== 'object') return;
+      if (Array.isArray(o.entries) && o.entries.length && o.entries[0].color) { out = out.concat(o.entries); return; }
+      Object.keys(o).forEach(function (k) { walk(o[k]); });
+    })(j);
+    return out.filter(function (e) { return e.opacity == null || +e.opacity > 0; })
+      .map(function (e) { return { color: e.color, label: e.label != null && e.label !== '' ? String(e.label) : String(e.quantity != null ? e.quantity : '') }; });
+  }
+  function loadLegend(layer) {
+    if (legendData[layer]) return;
+    legendData[layer] = 'pending';
+    var done = function (v) { legendData[layer] = v; var s = springOn() && springSource(springProd(), cur); if (s && s.layer === layer) renderSpringLegend(s, true); };
+    var ctl = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
+    fetch(legendUrl(layer, 'application/json'), ctl ? { signal: ctl.signal } : {})
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) { var e = legendEntries(j); done(e.length >= 2 ? { entries: e } : 'img'); })
+      .catch(function () { done('img'); })
+      .then(function () { clearTimeout(t); });
+  }
+  // a horizontal bar from colour-map entries, with a handful of readable labels under it
+  function entriesBar(entries) {
+    var n = entries.length, step = Math.max(1, Math.ceil((n - 1) / 4)), ticks = [];
+    for (var i = 0; i < n; i += step) ticks.push(i);
+    if (ticks[ticks.length - 1] !== n - 1) { if (n - 1 - ticks[ticks.length - 1] < step / 2) ticks.pop(); ticks.push(n - 1); }
+    return '<div class="bar">' + entries.map(function (e) { return '<i style="background:' + esc(e.color) + '" title="' + esc(e.label) + '"></i>'; }).join('') + '</div>' +
+      '<div class="tickrow">' + ticks.map(function (i) {
+        return '<span style="left:' + ((i + 0.5) / n * 100) + '%">' + esc(e2s(entries[i].label)) + '</span>';
+      }).join('') + '</div>';
+  }
+  var e2s = function (t) { return t.length > 9 ? t.slice(0, 8) + '…' : t; };
+  function namedLegend(layer) {
+    var d = legendData[layer];
+    if (!d) { loadLegend(layer); d = 'pending'; }
+    if (d === 'pending') return '<div class="lgwait">Loading key…</div>';
+    if (d.entries) return entriesBar(d.entries);
+    return '<div class="lgimg" tabindex="0" aria-label="Legend (scrolls)"><img alt="Legend" src="' + esc(legendUrl(layer, 'image/png')) + '"></div>';
+  }
+  function renderSpringLegend(s, force) {
     var el = springCtl.getContainer(); if (!el) return;
-    el.hidden = !s; if (!s) return;
+    el.hidden = !s; if (!s) { el.removeAttribute('data-key'); return; }
     var h = '<b>' + esc(s.label) + '</b>';
-    if (s.none) { el.innerHTML = h + '<div class="src note">' + esc(s.none) + '</div>'; return; }
+    if (s.none) { el.innerHTML = h + '<div class="src note">' + esc(s.none) + '</div>'; el.removeAttribute('data-key'); return; }
     if (s.named || springSld === 'no') {
-      h += '<img alt="Legend" src="' + esc(NPN_WMS + '?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetLegendGraphic&FORMAT=image/png&LAYER=' + encodeURIComponent(s.layer)) + '">';
-      el.innerHTML = h + '<div class="src' + (/^Showing/.test(s.src) ? ' note' : '') + '">' + esc(springSld === 'no' && s.fullSrc ? s.fullSrc : s.src) + '</div>'; return;
+      var srcHtml = '<div class="src' + (/^Showing/.test(s.src) ? ' note' : '') + '">' + esc(springSld === 'no' && s.fullSrc ? s.fullSrc : s.src) + '</div>';
+      var d = legendData[s.layer], key = s.layer + '|' + s.label + '|' + (d === 'pending' ? 'wait' : d ? 'ready' : 'none');
+      // keep the key (and NPN's image) in place while only the date line changes, so playback does not flicker
+      if (!force && el.getAttribute('data-key') === key && el.querySelector('.src')) { el.querySelector('.src').outerHTML = srcHtml; return; }
+      el.innerHTML = h + namedLegend(s.layer) + srcHtml;
+      d = legendData[s.layer];
+      el.setAttribute('data-key', s.layer + '|' + s.label + '|' + (d === 'pending' ? 'wait' : d ? 'ready' : 'none'));
+      return;
     }
+    el.removeAttribute('data-key');
     var lower = function (i) { return i ? s.bins[i - 1][0] : -Infinity; };
     h += '<div class="bar">' + s.bins.map(function (b, i) {
       return '<i' + (s.cut != null && lower(i) > s.cut ? ' class="off"' : '') + ' style="background:' + b[1] + '" title="' + esc(b[2]) + '"></i>';
