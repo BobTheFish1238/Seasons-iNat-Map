@@ -74,7 +74,7 @@ Open `seasons-inat-map.html` in a browser. There is no build step, server or API
 - **Perimeters.** Tick *Outline the sightings on the map* to draw a line around the outermost sightings
   of each species (its convex hull), in the species' colour. It follows the slider, or outlines every
   sighting when *Always on* is ticked.
-  - *Join sightings up to* sets the largest gap (1–200 km, or no limit) between neighbouring sightings in
+  - *Join sightings up to* sets the largest gap (0.5–400 km in 30 steps, or no limit; 50 km by default) between neighbouring sightings in
     one outline. Sightings further apart get separate outlines, one per cluster (single-linkage: a chain of
     sightings each within that distance of the next counts as one cluster), and a lone sighting shows as a
     small circle. The setting also applies to saved live outlines; a saved fixed outline keeps its clusters.
@@ -82,7 +82,7 @@ Open `seasons-inat-map.html` in a browser. There is no build step, server or API
     and *Tight* to *Very tight*: tighter outlines bend inwards to follow the sightings, so a curving band of
     sightings gets a curving outline. Concave outlines use [concaveman](https://github.com/mapbox/concaveman),
     bundled into the page.
-  - *Ignore small clusters* leaves out clusters with fewer than 2–20 sightings, so stray records don't add
+  - *Ignore small clusters* (5+ sightings by default) leaves out clusters with fewer than 2–20 sightings, so stray records don't add
     circles or stretch an outline.
   - *Save one per year* (with *Years → All years*) saves a live outline for each year, each in its own
     colour and lined up by date, so playing the timeline compares where the species turned up each year.
@@ -98,15 +98,18 @@ Open `seasons-inat-map.html` in a browser. There is no build step, server or API
   - Each sighting's elevation is looked up once (Copernicus DEM, 90 m, via Open-Meteo, about 100 places a
     second) and saved in your browser. It shows in the sighting's popup.
   - *Elevation chart* (also the mountain button on the timeline): the sightings' elevations over the
-    timeline, with the median and middle 80% of the sightings within ±days of each day. Tap it to jump to a
-    day. With *All years*, every year's sightings are placed on the same season.
+    timeline, with the median and middle 80% of the sightings within ±days of each day. Its days line up
+    with the timeline below; tap or drag across it to move through the days. With *All years*, every year's sightings are placed on the same season.
   - *Elevation band on the map*: shades the terrain within the elevation range of the sightings shown
-    (middle 80%, middle 50% or all, plus a margin), in each species' colour, so you can watch the band
+    (middle 80%, middle 50% or all, plus a margin, or a custom range you type in), in each species' colour, so you can watch the band
     climb as the timeline plays. Terrain comes from AWS Terrain Tiles: *Standard* reads them at zoom 10
     (~150 m, faster), *High* at zoom 13 (~19 m).
+  - *Only sightings in the map view* works the band and the chart out from the sightings you can see, so
+    you can zoom in on one mountain range.
   - *Follow the elevation band* (Perimeters): cuts each outline to the terrain within its sightings'
     elevation range plus the margin, so a ridge or valley between two groups of sightings is left out.
-    Saved outlines keep their elevation ranges (also in exported GeoJSON as `elevRanges`).
+    Saved outlines keep their elevation ranges (also in exported GeoJSON as `elevRanges`). With a custom
+    range, outlines are cut to that range instead.
   - Outline areas: the live outline's area is shown under the perimeter options, and saved outlines note
     theirs (km² and mi²).
 - **Large datasets.** Load an iNaturalist export (`.zip` or `.csv`) when you need more than 20,000
