@@ -91,6 +91,8 @@ Open `seasons-inat-map.html` in a browser. There is no build step, server or API
     circles or stretch an outline.
   - *Save one per year* (with *Years → All years*) saves a live outline for each year, each in its own
     colour and lined up by date, so playing the timeline compares where the species turned up each year.
+  - Saving and the list of saved outlines are in the collapsible *Saved outlines* box (closed at first;
+    it remembers whether you left it open, and shows how many are saved).
   - *Save outline* keeps the shape you see now (dashed).
   - *Save live outline* keeps the sightings themselves (dotted), so the outline still changes with the
     slider after you switch the species off or remove it. It uses the current ±days window.
@@ -113,7 +115,7 @@ Open `seasons-inat-map.html` in a browser. There is no build step, server or API
     timeline, with the median and middle 80% of the sightings within ±days of each day. Its days line up
     with the timeline below; tap or drag across it to move through the days. With *All years*, every year's sightings are placed on the same season.
   - *Elevation band on the map*: shades the terrain within the elevation range of the sightings shown
-    (middle 80%, middle 50% or all, plus a margin that starts at 0, or a custom range you type in), in each species' colour, so you can watch the band
+    (middle 80%, middle 50%, a middle percentage you choose, or all, plus a margin that starts at 0, or a custom range you type in), in each species' colour, so you can watch the band
     climb as the timeline plays. Terrain comes from AWS Terrain Tiles: *Standard* reads them at zoom 10
     (~150 m, faster), *High* at zoom 13 (~19 m).
   - *Sightings used*: the band is worked out from the sightings within ±days of the current day (the
@@ -128,12 +130,9 @@ Open `seasons-inat-map.html` in a browser. There is no build step, server or API
     map's centre (or the fixed area's), so the chart and band compare like with like; the band on the map
     tilts to match, sitting higher in the south. The fitted trend is shown (e.g. "about 650 ft higher per
     degree further south"). It needs 20+ sightings with elevations spread over more than 1° of latitude.
-    *Rate* is *Auto (from the sightings)* by default. *Set rate* uses your own figure, in metres or feet
-    higher per degree further south (negative for higher further north; 0 means no change). Use it when
-    there are too few sightings for a fit or the fit looks wrong. It starts from the fitted rate, still
-    shows that rate for comparison, and is remembered.
-  - *Follow the elevation band* (Perimeters): cuts each outline to the terrain within its sightings'
-    elevation range plus the margin, so a ridge or valley between two groups of sightings is left out.
+  - *Follow the elevation band* (Perimeters): cuts each outline to the terrain at the elevations of its
+    own sightings (the share set by *Band covers*, plus the margin), so a ridge or valley between two
+    groups of sightings is left out. Changing *Band covers* updates the outlines straight away.
     Saved outlines keep the elevation range the map is cutting with at that moment (with *Around the
     current day*, from the sightings around the slider's date, even with *Always on*), also in exported
     GeoJSON as `elevRanges`. Tick *Cut to the
