@@ -78,6 +78,14 @@ Open `seasons-inat-map.html` in a browser. There is no build step, server or API
     one outline. Sightings further apart get separate outlines, one per cluster (single-linkage: a chain of
     sightings each within that distance of the next counts as one cluster), and a lone sighting shows as a
     small circle. The setting also applies to saved live outlines; a saved fixed outline keeps its clusters.
+  - *Outline shape* runs from *Convex* (straight lines across gaps) through *Loose*, *Medium* (the default)
+    and *Tight* to *Very tight*: tighter outlines bend inwards to follow the sightings, so a curving band of
+    sightings gets a curving outline. Concave outlines use [concaveman](https://github.com/mapbox/concaveman),
+    bundled into the page.
+  - *Ignore small clusters* leaves out clusters with fewer than 2–20 sightings, so stray records don't add
+    circles or stretch an outline.
+  - *Save one per year* (with *Years → All years*) saves a live outline for each year, each in its own
+    colour and lined up by date, so playing the timeline compares where the species turned up each year.
   - *Save outline* keeps the shape you see now (dashed).
   - *Save live outline* keeps the sightings themselves (dotted), so the outline still changes with the
     slider after you switch the species off or remove it. It uses the current ±days window.
@@ -92,10 +100,12 @@ Open `seasons-inat-map.html` in a browser. There is no build step, server or API
 - **More map, less chrome:** compact timeline, zoom and scale tucked bottom-right above the timeline, map
   keys in the top-right corner, a small status pill at the top, panel sections that collapse (and stay the
   way you left them), and a panel you can hide on wide screens.
-- Base maps: topographic, OpenStreetMap and satellite. Works on phones: the controls become a
+- Base maps: OpenStreetMap, topographic and satellite. Works on phones: the controls become a
   bottom sheet that you resize by dragging its handle (it stays at the height you leave it), and that closes
   when dragged to the bottom or when you tap the map. Follows the system light/dark theme. Display
-  preferences are remembered in your browser.
+  preferences are remembered in your browser, and opening the page without a link reopens your last view
+  (species, dates, day, layers and map position). Panel sections start collapsed; the ones you open stay
+  open. The default base map is OpenStreetMap.
 
 ## Data sources
 
