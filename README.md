@@ -12,6 +12,10 @@ Open `seasons-inat-map.html` in a browser. There is no build step, server or API
 
 ## Features
 
+- **A menu in four tabs:** *Sightings* (species, observations, dates & filters), *Layers* (snow, season layer,
+  base map), *Analyze* (perimeters, elevation) and *Share*, with the *Maps / Sightings* switch above them.
+  Fine-tuning controls sit under *More options*, and explanations open from the small **?** buttons. A dot
+  on *Analyze* shows when an outline or band is on.
 - **Show what you need:** *Maps + sightings*, *Maps only* (no observations are drawn, and none are
   downloaded if the page opens this way) or *Sightings only* (no snow or season maps).
 - **Several species at once.** Search iNaturalist's taxonomy (species, genus, family…) by common or
@@ -72,7 +76,8 @@ Open `seasons-inat-map.html` in a browser. There is no build step, server or API
 - **Shareable links.** The address bar keeps the species and their colours, dates, current day, raster, quality filter and
   map view and what is shown, so *Copy link to this view* reopens exactly what you see.
 - **Perimeters.** Tick *Outline the sightings on the map* to draw a line around the outermost sightings
-  of each species (its convex hull), in the species' colour. It follows the slider, or outlines every
+  of each species (its convex hull), in the species' colour. Turning it on hides obscured locations, whose
+  ±20 km fuzz would stretch the outlines (they can be turned back on under *Observations*). It follows the slider, or outlines every
   sighting when *Always on* is ticked.
   - *Join sightings up to* sets the largest gap (0.5–400 km in 30 steps, or no limit; 30 km by default) between neighbouring sightings in
     one outline. Sightings further apart get separate outlines, one per cluster (single-linkage: a chain of
@@ -118,12 +123,14 @@ Open `seasons-inat-map.html` in a browser. There is no build step, server or API
     degree further south"). It needs 20+ sightings with elevations spread over more than 1° of latitude.
   - *Follow the elevation band* (Perimeters): cuts each outline to the terrain within its sightings'
     elevation range plus the margin, so a ridge or valley between two groups of sightings is left out.
-    Saved outlines keep their elevation ranges (also in exported GeoJSON as `elevRanges`). With a custom
+    Saved outlines keep their elevation ranges (also in exported GeoJSON as `elevRanges`). Tick *Cut to the
+    elevation band* before saving to save outlines cut; the mountain button on each saved outline turns its
+    cut on or off (`cutToElevationBand` in exports). With a custom
     range, outlines are cut to that range instead.
   - Outline areas: the live outline's area is shown under the perimeter options, and saved outlines note
     theirs (km² and mi²).
 - **Positional accuracy** (Dates & filters): only sightings whose recorded location accuracy is within 100 m
-  by default (10 m to 5 km, or any). Sightings with no accuracy recorded are kept unless you untick that.
+  by default. Set it with the slider (5 m to 5 km, or any at the end) or type any number of metres. Sightings with no accuracy recorded are kept unless you untick that.
   Uses iNaturalist's `acc_below_or_unknown` / `acc_below`; export files are filtered by their
   `positional_accuracy` column.
 - **Large datasets.** Load an iNaturalist export (`.zip` or `.csv`) when you need more than 20,000
