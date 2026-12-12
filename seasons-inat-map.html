@@ -626,7 +626,7 @@
         <ol>
           <li>Sign in at inaturalist.org (exports need an account).</li>
           <li>Open <a id="exportLink" href="https://www.inaturalist.org/observations/export" target="_blank" rel="noopener">the export page</a> — it opens with your species and dates filled in.</li>
-          <li>Tick at least <code>id</code>, <code>observed_on</code>, <code>latitude</code>, <code>longitude</code>. Also tick <code>positional_accuracy</code> if you want the accuracy filter to apply to the file (without it, the file's sightings are not filtered by accuracy). Useful extras: <code>url</code>, <code>image_url</code>, <code>place_guess</code>, <code>scientific_name</code>, <code>common_name</code>, <code>user_login</code>, <code>coordinates_obscured</code>.</li>
+          <li>Tick these columns: <code>id</code>, <code>observed_on</code>, <code>latitude</code>, <code>longitude</code>, <code>positional_accuracy</code>, <code>quality_grade</code>, <code>coordinates_obscured</code>, <code>url</code>, <code>image_url</code>, <code>place_guess</code>, <code>scientific_name</code>, <code>common_name</code>, <code>user_login</code>.</li>
           <li>Download the <code>.zip</code> when ready (no need to unzip).</li>
         </ol>
         <label class="btn" for="file" style="width:100%">Open export file (.zip / .csv)</label>
@@ -1570,6 +1570,7 @@
       var lvl = t.file ? 1000 : (t.rankLevel || RANK_LEVEL[t.rank] || 100);
       t.rows.forEach(function (r) {
         if (t.file && !t.noAcc && !accOk(r)) return;      // files without an accuracy column are not filtered
+        if (t.file && t.hasQ && !qualityOk(r.q)) return;  // nor by quality without a quality_grade column
         var b = best.get(r.id); if (!b || lvl < b.lvl) best.set(r.id, { r: r, t: t, lvl: lvl });
       });
     });
@@ -1590,7 +1591,7 @@
     return { id: o.id, day: dayNum(o.observed_on), lat: c[1], lon: c[0], uri: o.uri || ('https://www.inaturalist.org/observations/' + o.id),
       photo: p && p.url ? p.url.replace('/square.', '/small.') : '', attribution: p ? p.attribution : '',
       place: o.place_guess || '', obscured: !!o.obscured, user: o.user ? o.user.login : '',
-      sci: t.name || '', common: t.preferred_common_name || '', acc: o.positional_accuracy != null ? o.positional_accuracy : null };
+      sci: t.name || '', common: t.preferred_common_name || '', acc: o.positional_accuracy != null ? o.positional_accuracy : null, q: o.quality_grade || '' };
   }
   function plainRow(o) { var c = Object.assign({}, o); delete c.marker; delete c.tx; return c; }
 
@@ -1809,6 +1810,8 @@
   $('accR').addEventListener('input', function () { var v = ACC_STEPS[+this.value]; $('accN').value = v === 'any' ? '' : v; });
   $('accR').addEventListener('change', function () { setAcc(ACC_STEPS[+this.value]); });
   $('accN').addEventListener('change', function () { setAcc(this.value); });
+  // export files with a quality_grade column follow the Quality setting straight away
+  $('quality').addEventListener('change', function () { if (taxa.some(function (t) { return t.file && t.hasQ; })) rebuild(); });
   // a new accuracy limit needs different sightings: reload (export files are re-filtered straight away)
   ['acc', 'accUnknown'].forEach(function (id) {
     $(id).addEventListener('change', function () {
@@ -1850,7 +1853,7 @@
       var iId = ix('id'), iDate = ix('observed_on'), iLat = ix('latitude'), iLon = ix('longitude');
       if (iId < 0 || iDate < 0 || iLat < 0 || iLon < 0) throw new Error('the file needs id, observed_on, latitude and longitude columns');
       var iUrl = ix('url'), iImg = ix('image_url'), iPlace = ix('place_guess'), iObs = ix('coordinates_obscured'),
-        iSci = ix('scientific_name'), iCom = ix('common_name'), iUser = ix('user_login'), iAcc = ix('positional_accuracy');
+        iSci = ix('scientific_name'), iCom = ix('common_name'), iUser = ix('user_login'), iAcc = ix('positional_accuracy'), iQ = ix('quality_grade');
       var iElev = ix('elevation_m') >= 0 ? ix('elevation_m') : ix('elevation'), elevPairs = [];
       var col = function (r, i) { return i >= 0 ? (r[i] || '') : ''; };
       var rows = [], skipped = 0, lo = Infinity, hi = -Infinity;
@@ -1860,7 +1863,7 @@
         var day = dayNum(d); lo = Math.min(lo, day); hi = Math.max(hi, day);
         rows.push({ id: +r[iId] || r[iId], day: day, lat: lat, lon: lon, uri: col(r, iUrl) || ('https://www.inaturalist.org/observations/' + r[iId]),
           photo: col(r, iImg), place: col(r, iPlace), obscured: /^true$/i.test(col(r, iObs)),
-          sci: col(r, iSci), common: col(r, iCom), user: col(r, iUser), acc: col(r, iAcc) === '' ? null : +col(r, iAcc) });
+          sci: col(r, iSci), common: col(r, iCom), user: col(r, iUser), acc: col(r, iAcc) === '' ? null : +col(r, iAcc), q: col(r, iQ) });
         // elevations saved in a file from this page: no lookups needed for these places
         var ev = parseFloat(col(r, iElev));
         if (iElev >= 0 && isFinite(ev)) { var ek = ekey(lat, lon); if (!elevCache.has(ek)) { elevCache.set(ek, Math.round(ev)); elevPairs.push([ek, Math.round(ev)]); } }
@@ -1868,7 +1871,7 @@
       if (!rows.length) throw new Error('no rows with a date and coordinates');
       // the export becomes its own entry in the species list, with its own colour
       var t = makeTaxon({ common: file.name.replace(/\.(zip|csv)$/i, ''), file: true });
-      t.rows = rows; t.loadedFor = 'file'; t.noAcc = iAcc < 0; taxa.push(t);
+      t.rows = rows; t.loadedFor = 'file'; t.noAcc = iAcc < 0; t.hasQ = iQ >= 0; taxa.push(t);
       if (elevPairs.length) elevSave(elevPairs);
       var notes = [];
       if (iAcc < 0 && $('acc').value !== 'any') notes.push('it has no positional_accuracy column, so the accuracy filter is not applied to it');
@@ -2113,6 +2116,10 @@
     if (!doy) return Math.abs(day - cur) <= w;
     var d = Math.abs(doyOf(day) - doyOf(cur)); return Math.min(d, 365 - d) <= w;
   }
+  function qualityOk(q) {
+    var v = $('quality').value;
+    return v === 'research' ? q === 'research' : v === 'verifiable' ? q === 'research' || q === 'needs_id' : true;
+  }
   function shownPoints(t) {
     var w = +$('win').value, all = obsShow === 'all', showObs = $('showObscured').checked, doy = allYears();
     return obs.filter(function (o) { return o.tx === t && (showObs || !o.obscured) && inWindow(o.day, doy, w, all); })
@@ -2187,7 +2194,9 @@
       var area = rings.reduce(function (a, r) { return a + ringArea(r); }, 0);
       if (rings.length && (pts.length >= 2 || km !== Infinity)) list.push({ kind: 'snap', name: displayName(t) + ' · ' + whenLabel(), color: t.color, taxon: t.name || displayName(t),
         rings: rings.map(function (r) { return r.map(function (q) { return [r4(q[0]), r4(q[1])]; }); }),
-        elev: groups.map(function (g) { var e = elevsOf(g.pts); return e.length ? [e[0], e[e.length - 1]] : null; }),
+        // the range the map cuts this outline to now (sightings around the current day, or in view, when
+        // those options are on), so the saved and exported cut match what is on the map
+        elev: groups.map(function (g) { var e = elevsOf(rangePts(g.pts, allYears())); return e.length ? [e[0], e[e.length - 1]] : null; }),
         area: area,
         note: 'Outline · ' + whenLabel() + (km !== Infinity ? ' · ' + rings.length + ' cluster' + (rings.length === 1 ? '' : 's') + ' within ' + km + ' km' : '') + ' · ' + perimShape()[0].toLowerCase() + (fmtArea(area) ? ' · ' + fmtArea(area) : ''), created: Date.now() });
     });
@@ -2337,7 +2346,7 @@
     for (var n = 0; n < list.length; n++) {
       var p = list[n];
       var props = { name: p.name, color: p.color, taxon: p.taxon || '', kind: p.kind === 'live' ? 'live' : 'outline', note: p.note || '',
-        elevRanges: p.elev || undefined, areaKm2: p.area ? Math.round(p.area * 10) / 10 : undefined, cutToElevationBand: !!p.cut,
+        elevRanges: p.elev || undefined, areaKm2: p.area ? Math.round(p.area * 10) / 10 : undefined, cutToElevationBand: p.kind !== 'live' && !!(p.cut == null ? $('perimElev').checked : p.cut),
         created: new Date(p.created || Date.now()).toISOString(), source: 'Seasons iNat Map' };
       if (p.kind === 'live') {
         props.dates = p.pts.map(function (q) { return dayStr(q[2]); }); props.allYears = !!p.doy;
@@ -2354,7 +2363,7 @@
         return { type: 'GeometryCollection', geometries: gs };
       };
       var geom = plain(geoms);
-      if (p.cut) {
+      if (p.cut == null ? $('perimElev').checked : p.cut) {
         // replace each outline that has an elevation range by its cut shape
         var cutGeoms = [], cutOk = false, cut2 = { lo: [], hi: [] };
         for (var k = 0; k < p.rings.length; k++) {
@@ -2387,7 +2396,7 @@
   }
   // the phone's share sheet where the browser can share files; otherwise a download
   async function sharePerims(list, share) {
-    if (list.some(function (p) { return p.cut; })) setStatus('Preparing the file — tracing the outlines cut to the elevation band…', 'busy');
+    if (list.some(function (p) { return p.cut || (p.cut == null && $('perimElev').checked); })) setStatus('Preparing the file — tracing the outlines cut to the elevation band…', 'busy');
     var file;
     try { file = await fileFor(list); } catch (e) { setStatus('Could not prepare the file: ' + e.message, 'err'); return; }
     var done = function () { download(file); setStatus('Downloaded ' + file.name + '. Open it in Seasons iNat Map with Perimeters → Import, or in any GIS app.'); };
@@ -2410,14 +2419,14 @@
       if (!elevBusy) elevPump();
       while (elevBusy || elevQueue.length) await new Promise(function (res) { setTimeout(res, 400); });
     }
-    var cols = ['id', 'observed_on', 'latitude', 'longitude', 'positional_accuracy', 'coordinates_obscured', 'scientific_name', 'common_name',
+    var cols = ['id', 'observed_on', 'latitude', 'longitude', 'positional_accuracy', 'quality_grade', 'coordinates_obscured', 'scientific_name', 'common_name',
       'user_login', 'place_guess', 'url', 'image_url', 'elevation_m'];
     var q = function (v) { v = v == null ? '' : String(v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
     var lines = [cols.join(',')], seen = {};
     rows.forEach(function (r) {
       if (seen[r.id]) return; seen[r.id] = 1;
       var e = elevAt(r.lat, r.lon);
-      lines.push([r.id, dayStr(r.day), r.lat, r.lon, r.acc, r.obscured ? 'true' : 'false', r.sci, r.common, r.user, r.place, r.uri, r.photo, e].map(q).join(','));
+      lines.push([r.id, dayStr(r.day), r.lat, r.lon, r.acc, r.q, r.obscured ? 'true' : 'false', r.sci, r.common, r.user, r.place, r.uri, r.photo, e].map(q).join(','));
     });
     var file = new File([lines.join('\n') + '\n'], 'sightings with elevations ' + dayStr(todayNum()) + '.csv', { type: 'text/csv' });
     download(file);

@@ -130,7 +130,9 @@ Open `seasons-inat-map.html` in a browser. There is no build step, server or API
     degree further south"). It needs 20+ sightings with elevations spread over more than 1° of latitude.
   - *Follow the elevation band* (Perimeters): cuts each outline to the terrain within its sightings'
     elevation range plus the margin, so a ridge or valley between two groups of sightings is left out.
-    Saved outlines keep their elevation ranges (also in exported GeoJSON as `elevRanges`). Tick *Cut to the
+    Saved outlines keep the elevation range the map is cutting with at that moment (with *Around the
+    current day*, from the sightings around the slider's date, even with *Always on*), also in exported
+    GeoJSON as `elevRanges`. Tick *Cut to the
     elevation band* before saving to save outlines cut; the mountain button on each saved outline turns its
     cut on or off (`cutToElevationBand` in exports). With a custom
     range, outlines are cut to that range instead.
@@ -280,9 +282,12 @@ Locations that iNaturalist obscures (threatened taxa or observer privacy) are on
 1. Sign in at inaturalist.org (exports need an account).
 2. Open the export page from **Need more than 20,000 observations?** in the panel — it opens with your
    species and dates filled in.
-3. Include at least `id`, `observed_on`, `latitude`, `longitude`. Tick `positional_accuracy` too if you
-   want the accuracy filter to apply to the file; without it, the file's sightings are all kept. Optional:
-   `url`, `image_url`, `place_guess`, `scientific_name`, `common_name`, `user_login`, `coordinates_obscured`.
+3. Tick these columns: `id`, `observed_on`, `latitude`, `longitude`, `positional_accuracy`,
+   `quality_grade`, `coordinates_obscured`, `url`, `image_url`, `place_guess`, `scientific_name`,
+   `common_name`, `user_login`. Only the first four are required. Without `positional_accuracy` or
+   `quality_grade`, the file is not filtered by accuracy or quality. With them, changing *Accuracy* or
+   *Quality* re-filters the file straight away. Without `coordinates_obscured`, obscured sightings can't
+   be told apart. The rest fill in the popups.
 4. Download the `.zip` when it is ready and choose it with **Open export file**. The file is added to
    the species list as its own entry with its own colour, and the date range switches to the dates in
    the file.
@@ -291,7 +296,7 @@ Locations that iNaturalist obscures (threatened taxa or observer privacy) are on
 
 **Share → Download sightings with elevations (.csv)** saves the loaded sightings (all species) with an
 `elevation_m` column, using iNaturalist's column names (`id`, `observed_on`, `latitude`, `longitude`,
-`positional_accuracy`, …). It looks up any missing elevations first. Open it in a spreadsheet, or load it
+`positional_accuracy`, `quality_grade`, …). It looks up any missing elevations first. Open it in a spreadsheet, or load it
 back with **Open export file**, for example on another device. The elevations are read from the file, so
 none need looking up again. An `elevation` column also works.
 
