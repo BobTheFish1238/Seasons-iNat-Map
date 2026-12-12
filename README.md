@@ -99,6 +99,13 @@ Open `seasons-inat-map.html` in a browser. There is no build step, server or API
     share sheet where the browser supports it (otherwise it downloads). *Import…* reads those files back,
     and any other GeoJSON with polygons, lines or points. A fixed outline with several clusters is exported
     as a MultiPolygon, or a GeometryCollection when it includes lone sightings or two-sighting lines.
+  - Outlines saved cut to the elevation band are exported as the cut shape, so other apps (QGIS, Google
+    Earth, CalTopo, …) show the same area as the map. The edge is traced on the same terrain tiles the map
+    draws (zoom 11, or 13 with high detail, coarser for very large outlines) with
+    [d3-contour](https://github.com/d3/d3-contour), bundled into the page, and simplified. The uncut outline is kept
+    in `properties.uncutOutline` and the band used in `cutRangeM` (metres), with the cut area in
+    `cutAreaKm2`. Importing the file here restores the uncut outline with its cut turned on. If the band
+    misses the outline completely, the geometry is an empty GeometryCollection.
 - **Elevation** (its own panel section):
   - Each sighting's elevation is looked up once (Copernicus DEM, 90 m, via Open-Meteo, about 100 places a
     second) and saved in your browser. It shows in the sighting's popup.
@@ -132,7 +139,7 @@ Open `seasons-inat-map.html` in a browser. There is no build step, server or API
 - **Positional accuracy** (Dates & filters): only sightings whose recorded location accuracy is within 100 m
   by default. Set it with the slider (5 m to 5 km, or any at the end) or type any number of metres. Sightings with no accuracy recorded are kept unless you untick that.
   Uses iNaturalist's `acc_below_or_unknown` / `acc_below`; export files are filtered by their
-  `positional_accuracy` column.
+  `positional_accuracy` column. A file without that column is not filtered by accuracy (a note says so).
 - **Large datasets.** Load an iNaturalist export (`.zip` or `.csv`) when you need more than 20,000
   observations of a species.
 - **Smooth zoom:** pinch and scroll zoom stop wherever you leave them, not only at whole zoom levels.
@@ -273,11 +280,20 @@ Locations that iNaturalist obscures (threatened taxa or observer privacy) are on
 1. Sign in at inaturalist.org (exports need an account).
 2. Open the export page from **Need more than 20,000 observations?** in the panel — it opens with your
    species and dates filled in.
-3. Include at least `id`, `observed_on`, `latitude`, `longitude`. Optional: `url`, `image_url`,
-   `place_guess`, `scientific_name`, `common_name`, `user_login`, `coordinates_obscured`.
+3. Include at least `id`, `observed_on`, `latitude`, `longitude`. Tick `positional_accuracy` too if you
+   want the accuracy filter to apply to the file; without it, the file's sightings are all kept. Optional:
+   `url`, `image_url`, `place_guess`, `scientific_name`, `common_name`, `user_login`, `coordinates_obscured`.
 4. Download the `.zip` when it is ready and choose it with **Open export file**. The file is added to
    the species list as its own entry with its own colour, and the date range switches to the dates in
    the file.
+
+### Sightings with elevations
+
+**Share → Download sightings with elevations (.csv)** saves the loaded sightings (all species) with an
+`elevation_m` column, using iNaturalist's column names (`id`, `observed_on`, `latitude`, `longitude`,
+`positional_accuracy`, …). It looks up any missing elevations first. Open it in a spreadsheet, or load it
+back with **Open export file**, for example on another device. The elevations are read from the file, so
+none need looking up again. An `elevation` column also works.
 
 ## Running locally
 
