@@ -328,80 +328,6 @@
       <label class="check" id="obscField"><input id="showObscured" type="checkbox" checked> Show obscured locations (hollow dots)</label>
     </section>
 
-    <section id="perimSection" data-sec="perim">
-      <h2>Perimeters</h2>
-      <label class="check"><input id="perimOn" type="checkbox"> Outline the sightings on the map</label>
-      <p class="muted" style="margin:2px 0 8px">Joins the outermost sightings of each species, so you see the general area. It follows the slider; with <i>Always on</i> it outlines every sighting.</p>
-      <div class="field"><span>Join sightings up to</span>
-        <div class="rangeRow"><input id="perimKm" type="range" min="0" max="30" value="19" aria-label="Largest distance between sightings in one outline"><output id="perimKmOut">50 km</output></div></div>
-      <p class="muted" style="margin:-4px 0 8px">Sightings further apart than this get separate outlines, one per cluster. A lone sighting shows as a small circle.</p>
-      <div class="field"><span>Outline shape</span>
-        <div class="rangeRow"><input id="perimShape" type="range" min="0" max="4" value="2" aria-label="Outline shape, from convex to tight"><output id="perimShapeOut" style="width:5.2em">Medium</output></div></div>
-      <p class="muted" style="margin:-4px 0 8px"><i>Convex</i> stretches straight lines across gaps; tighter shapes bend inwards to follow the sightings, so a curving band of sightings gets a curving outline.</p>
-      <div class="field"><span>Ignore small clusters</span>
-        <div class="rangeRow"><input id="perimMin" type="range" min="1" max="20" value="5" aria-label="Smallest cluster to outline, in sightings"><output id="perimMinOut" style="width:5.2em">5+ sightings</output></div></div>
-      <p class="muted" style="margin:-4px 0 8px">Leaves out clusters with fewer sightings than this, so a few stray records don't add circles or stretch an outline. Use it with <i>Join sightings up to</i>.</p>
-      <label class="check"><input id="perimElev" type="checkbox"> Follow the elevation band</label>
-      <p class="muted" style="margin:2px 0 8px">Cuts each outline to the terrain within its sightings' elevation range (plus the margin under <i>Elevation</i>), so a ridge or valley between sightings is left out. Shown as a shaded area with a solid edge.</p>
-      <p class="muted" id="perimInfo" style="margin:0 0 8px"></p>
-      <div class="btnrow">
-        <button id="perimSnap" class="chip" type="button" title="Keep the outline as it is right now">Save outline</button>
-        <button id="perimLive" class="chip" type="button" title="Keep the sightings, so the outline still follows the slider">Save live outline</button>
-        <button id="perimYears" class="chip" type="button" title="One live outline for each year, lined up by date">Save one per year</button>
-      </div>
-      <p class="muted" style="margin:6px 0 0"><b>Save outline</b> keeps the shape you see now. <b>Save live outline</b> keeps the sightings, so the outline still changes with the slider after you switch the species off. <b>Save one per year</b> (with <i>Years → All years</i>) saves a live outline for each year, each in its own colour and lined up by date, so you can play the years against each other.</p>
-      <div id="perimList" aria-live="polite"></div>
-      <div class="btnrow" style="margin-top:8px">
-        <button id="perimImport" class="chip" type="button">Import…</button>
-        <input id="perimFile" type="file" accept=".geojson,.json,application/geo+json,application/json" hidden>
-        <button id="perimExport" class="chip" type="button" disabled>Export all</button>
-        <button id="perimShare" class="chip" type="button" disabled>Share all</button>
-      </div>
-    </section>
-
-    <section id="elevSection" data-sec="elev">
-      <h2>Elevation</h2>
-      <label class="check"><input id="elevChartOn" type="checkbox"> Elevation chart above the timeline</label>
-      <label class="check"><input id="elevBand" type="checkbox"> Elevation band on the map</label>
-      <p class="muted" style="margin:2px 0 8px">Shades the terrain within the elevation range of the sightings shown, in each species' colour. Play the timeline to watch the band climb.</p>
-      <div class="grid2">
-        <label class="field"><span>Band covers</span>
-          <select id="elevSpan">
-            <option value="80" selected>Middle 80% of sightings</option>
-            <option value="50">Middle 50%</option>
-            <option value="all">All sightings</option>
-            <option value="custom">Custom range…</option>
-          </select></label>
-        <label class="field"><span>Terrain detail</span>
-          <select id="elevDetail">
-            <option value="std" selected>Standard (faster)</option>
-            <option value="high">High (sharper)</option>
-          </select></label>
-      </div>
-      <div class="grid2" id="elevCustom" hidden>
-        <label class="field"><span id="elevLoLbl">From</span><input id="elevLo" type="number" inputmode="numeric" step="100" aria-label="Lowest elevation"></label>
-        <label class="field"><span id="elevHiLbl">To</span><input id="elevHi" type="number" inputmode="numeric" step="100" aria-label="Highest elevation"></label>
-      </div>
-      <label class="check"><input id="elevInView" type="checkbox"> Only sightings in one area</label>
-      <div class="btnrow" id="elevAreaRow" style="margin:4px 0 4px 26px">
-        <select id="elevArea" aria-label="Which area" style="width:auto;flex:1;min-width:0">
-          <option value="follow">The map view, as it moves</option>
-          <option value="fixed">A fixed area</option>
-        </select>
-        <button id="elevAreaSet" class="chip" type="button" title="Fix the area to what the map shows now">Use this view</button>
-      </div>
-      <p class="muted" style="margin:2px 0 8px">Works out the band and the chart from the sightings in that area only, e.g. one mountain range. A fixed area stays put (dashed box) while you move the map.</p>
-      <label class="check"><input id="elevLatAdj" type="checkbox"> Adjust for latitude</label>
-      <p class="muted" style="margin:2px 0 8px">Further south, the same stage of the season happens higher up. This fits that trend from the loaded sightings (allowing for the date) and compares every sighting as if it were at the latitude of the map's centre (or the fixed area's). The band on the map tilts to match.</p>
-      <p class="muted" id="elevLatInfo" style="margin:-4px 0 8px"></p>
-      <div class="field" id="elevMarginField"><span>Margin above and below</span>
-        <div class="rangeRow"><input id="elevMargin" type="range" min="0" max="500" step="10" value="0" aria-label="Elevation margin"><output id="elevMarginOut" style="width:5.2em">±0 m</output></div></div>
-      <label class="field"><span>Units</span>
-        <select id="elevUnit"><option value="ft">Feet</option><option value="m">Metres</option></select></label>
-      <p class="muted" id="elevInfo" style="margin:0 0 6px"></p>
-      <p class="muted" style="margin:0">Sightings' elevations: Copernicus DEM (90 m) via Open-Meteo, looked up once and saved in this browser. Terrain: AWS Terrain Tiles. Obscured sightings (±20 km) have rough elevations — untick <i>Show obscured locations</i> to leave them out.</p>
-    </section>
-
     <section data-sec="dates">
       <h2>Dates &amp; filters</h2>
       <div class="grid2">
@@ -434,12 +360,103 @@
           <option value="verifiable">Verifiable only</option>
           <option value="research">Research grade only</option>
         </select></label>
+      <label class="field"><span>Positional accuracy</span>
+        <select id="acc">
+          <option value="any">Any</option>
+          <option value="10">Within 10 m</option>
+          <option value="50">Within 50 m</option>
+          <option value="100" selected>Within 100 m</option>
+          <option value="500">Within 500 m</option>
+          <option value="1000">Within 1 km</option>
+          <option value="5000">Within 5 km</option>
+        </select></label>
+      <label class="check" id="accUnknownField"><input id="accUnknown" type="checkbox" checked> Keep sightings with no accuracy recorded</label>
       <label class="check"><input id="inView" type="checkbox" checked> Only the area currently on the map</label>
       <button id="load" class="primary" type="button">Load observations</button>
       <div class="progress" id="progress"><div></div></div>
       <div id="statusBox" role="status" aria-live="polite"></div>
       <button id="refresh" class="chip" type="button" hidden style="margin-top:6px">Refresh from iNaturalist</button>
     </section>
+
+    <section id="perimSection" data-sec="perim">
+      <h2>Perimeters</h2>
+      <label class="check"><input id="perimOn" type="checkbox"> Outline the sightings on the map</label>
+      <p class="muted" style="margin:2px 0 8px">Joins the outermost sightings of each species, so you see the general area. It follows the slider; with <i>Always on</i> it outlines every sighting.</p>
+      <div class="field"><span>Join sightings up to</span>
+        <div class="rangeRow"><input id="perimKm" type="range" min="0" max="30" value="15" aria-label="Largest distance between sightings in one outline"><output id="perimKmOut">30 km</output></div></div>
+      <p class="muted" style="margin:-4px 0 8px">Sightings further apart than this get separate outlines, one per cluster. A lone sighting shows as a small circle.</p>
+      <div class="field"><span>Outline shape</span>
+        <div class="rangeRow"><input id="perimShape" type="range" min="0" max="4" value="2" aria-label="Outline shape, from convex to tight"><output id="perimShapeOut" style="width:5.2em">Medium</output></div></div>
+      <p class="muted" style="margin:-4px 0 8px"><i>Convex</i> stretches straight lines across gaps; tighter shapes bend inwards to follow the sightings, so a curving band of sightings gets a curving outline.</p>
+      <div class="field"><span>Ignore small clusters</span>
+        <div class="rangeRow"><input id="perimMin" type="range" min="1" max="20" value="5" aria-label="Smallest cluster to outline, in sightings"><output id="perimMinOut" style="width:5.2em">5+ sightings</output></div></div>
+      <p class="muted" style="margin:-4px 0 8px">Leaves out clusters with fewer sightings than this, so a few stray records don't add circles or stretch an outline. Use it with <i>Join sightings up to</i>.</p>
+      <label class="check"><input id="perimElev" type="checkbox"> Follow the elevation band</label>
+      <p class="muted" style="margin:2px 0 8px">Cuts each outline to the terrain within its sightings' elevation range (plus the margin under <i>Elevation</i>), so a ridge or valley between sightings is left out. Shown as a shaded area with a solid edge.</p>
+      <p class="muted" id="perimInfo" style="margin:0 0 8px"></p>
+      <div class="btnrow">
+        <button id="perimSnap" class="chip" type="button" title="Keep the outline as it is right now">Save outline</button>
+        <button id="perimLive" class="chip" type="button" title="Keep the sightings, so the outline still follows the slider">Save live outline</button>
+        <button id="perimYears" class="chip" type="button" title="One live outline for each year, lined up by date">Save one per year</button>
+      </div>
+      <p class="muted" style="margin:6px 0 0"><b>Save outline</b> keeps the shape you see now. <b>Save live outline</b> keeps the sightings, so the outline still changes with the slider after you switch the species off. <b>Save one per year</b> (with <i>Years → All years</i>) saves a live outline for each year, each in its own colour and lined up by date, so you can play the years against each other.</p>
+      <div id="perimList" aria-live="polite"></div>
+      <div class="btnrow" style="margin-top:8px">
+        <button id="perimImport" class="chip" type="button">Import…</button>
+        <input id="perimFile" type="file" accept=".geojson,.json,application/geo+json,application/json" hidden>
+        <button id="perimExport" class="chip" type="button" disabled>Export all</button>
+        <button id="perimShare" class="chip" type="button" disabled>Share all</button>
+      </div>
+    </section>
+
+    <section id="elevSection" data-sec="elev">
+      <h2>Elevation</h2>
+      <input id="elevChartOn" type="checkbox" hidden>
+      <label class="check"><input id="elevBand" type="checkbox"> Elevation band on the map</label>
+      <p class="muted" style="margin:2px 0 8px">Shades the terrain within the elevation range of the sightings shown, in each species' colour. Play the timeline to watch the band climb.</p>
+      <div class="grid2">
+        <label class="field"><span>Band covers</span>
+          <select id="elevSpan">
+            <option value="80" selected>Middle 80% of sightings</option>
+            <option value="50">Middle 50%</option>
+            <option value="all">All sightings</option>
+            <option value="custom">Custom range…</option>
+          </select></label>
+        <label class="field"><span>Terrain detail</span>
+          <select id="elevDetail">
+            <option value="std" selected>Standard (faster)</option>
+            <option value="high">High (sharper)</option>
+          </select></label>
+      </div>
+      <label class="field"><span>Sightings used</span>
+        <select id="elevUse">
+          <option value="day" selected>Around the current day (±days) — moves with the slider</option>
+          <option value="shown">Every sighting on the map (all dates with Always on)</option>
+        </select></label>
+      <div class="grid2" id="elevCustom" hidden>
+        <label class="field"><span id="elevLoLbl">From</span><input id="elevLo" type="number" inputmode="numeric" step="100" aria-label="Lowest elevation"></label>
+        <label class="field"><span id="elevHiLbl">To</span><input id="elevHi" type="number" inputmode="numeric" step="100" aria-label="Highest elevation"></label>
+      </div>
+      <label class="check"><input id="elevInView" type="checkbox"> Only sightings in one area</label>
+      <div class="btnrow" id="elevAreaRow" style="margin:4px 0 4px 26px">
+        <select id="elevArea" aria-label="Which area" style="width:auto;flex:1;min-width:0">
+          <option value="follow">The map view, as it moves</option>
+          <option value="fixed">A fixed area</option>
+        </select>
+        <button id="elevAreaSet" class="chip" type="button" title="Fix the area to what the map shows now">Use this view</button>
+      </div>
+      <p class="muted" style="margin:2px 0 8px">Works out the band and the chart from the sightings in that area only, e.g. one mountain range. A fixed area stays put (dashed box) while you move the map.</p>
+      <label class="check"><input id="elevLatAdj" type="checkbox"> Adjust for latitude</label>
+      <p class="muted" style="margin:2px 0 8px">Further south, the same stage of the season happens higher up. This fits that trend from the loaded sightings (allowing for the date) and compares every sighting as if it were at the latitude of the map's centre (or the fixed area's). The band on the map tilts to match.</p>
+      <p class="muted" id="elevLatInfo" style="margin:-4px 0 8px"></p>
+      <div class="field" id="elevMarginField"><span>Margin above and below</span>
+        <div class="rangeRow"><input id="elevMargin" type="range" min="0" max="500" step="10" value="0" aria-label="Elevation margin"><output id="elevMarginOut" style="width:5.2em">±0 m</output></div></div>
+      <label class="field"><span>Units</span>
+        <select id="elevUnit"><option value="ft">Feet</option><option value="m">Metres</option></select></label>
+      <p class="muted" id="elevInfo" style="margin:0 0 6px"></p>
+      <p class="muted" style="margin:0">Sightings' elevations: Copernicus DEM (90 m) via Open-Meteo, looked up once and saved in this browser. Terrain: AWS Terrain Tiles. Obscured sightings (±20 km) have rough elevations — untick <i>Show obscured locations</i> to leave them out.</p>
+    </section>
+
 
     <section id="snowSection" data-sec="snow">
       <h2>Snow layer <a id="nohrscLink" href="#" target="_blank" rel="noopener">Legend &amp; source ↗</a></h2>
@@ -666,7 +683,8 @@
   function savePrefs() {
     prefs = { win: $('win').value, size: $('dotSize').value, op: $('snowOp').value, base: $('basemap').value,
       spring: $('spring').value, plant: $('plant').value, ssrc: $('ssrc').value, sop: $('springOp').value,
-      years: $('years').value, obsShow: obsShow, drawAs: $('drawAs').value, perimOn: $('perimOn').checked, perimKmV: perimKm() === Infinity ? 'none' : perimKm(), perimShape: $('perimShape').value, perimMinV: $('perimMin').value,
+      years: $('years').value, obsShow: obsShow, drawAs: $('drawAs').value, perimOn: $('perimOn').checked, perimKm30: perimKm() === Infinity ? 'none' : perimKm(), perimShape: $('perimShape').value, perimMinV: $('perimMin').value,
+      acc: $('acc').value, accUnknown: $('accUnknown').checked,
       elev: prefs.elev,       // kept as is; set by the elevation settings
       fade: $('fade').checked, obsc: $('showObscured').checked, speed: $('speed').value, layer: $('layer').value, inView: $('inView').checked, mode: mode,
       taxa: taxa.filter(function (t) { return !t.file; }).map(serT) };
@@ -715,6 +733,11 @@
   if (hash.get('obs') === 'all' || hash.get('obs') === 'day') obsShow = hash.get('obs');
   setSel('drawAs', hash.get('draw'));
   if (['any', 'verifiable', 'research'].indexOf(hash.get('q')) >= 0) $('quality').value = hash.get('q');
+  if (prefs.acc) setSel('acc', prefs.acc);
+  if (prefs.accUnknown === false) $('accUnknown').checked = false;
+  if (hash.get('acc')) setSel('acc', hash.get('acc'));
+  if (hash.get('accu') === '0') $('accUnknown').checked = false;
+  $('accUnknownField').hidden = $('acc').value === 'any';
   if (MODES.indexOf(hash.get('show')) >= 0) mode = hash.get('show');
   if (hash.get('layer') === 'none') mode = 'obs';
 
@@ -725,7 +748,7 @@
     p.set('date', dayStr(cur)); p.set('layer', $('layer').value);
     if ($('years').value === 'all') p.set('yrs', 'all');
     if ($('perimOn').checked) p.set('perim', '1');
-    if (perimKm() !== 50) p.set('pkm', perimKm() === Infinity ? 'none' : perimKm());
+    if (perimKm() !== 30) p.set('pkm', perimKm() === Infinity ? 'none' : perimKm());
     if ($('perimShape').value !== '2') p.set('pshape', $('perimShape').value);
     if ($('perimMin').value !== '5') p.set('pmin', $('perimMin').value);
     if (obsShow === 'all') { p.set('obs', 'all'); if ($('drawAs').value !== 'dots') p.set('draw', $('drawAs').value); }
@@ -735,6 +758,8 @@
       if ($('ssrc').value !== 'auto') p.set('src', $('ssrc').value);
     }
     if ($('quality').value !== 'any') p.set('q', $('quality').value);
+    if ($('acc').value !== '100') p.set('acc', $('acc').value);
+    if (!$('accUnknown').checked) p.set('accu', '0');
     if (mode !== 'both') p.set('show', mode);
     var c = map.getCenter(); p.set('map', +map.getZoom().toFixed(2) + '/' + c.lat.toFixed(3) + '/' + c.lng.toFixed(3));
     history.replaceState(null, '', '#' + p.toString());
@@ -1482,7 +1507,10 @@
       t.counts = {}; t.shown = 0;
       if (!t.on) return;
       var lvl = t.file ? 1000 : (t.rankLevel || RANK_LEVEL[t.rank] || 100);
-      t.rows.forEach(function (r) { var b = best.get(r.id); if (!b || lvl < b.lvl) best.set(r.id, { r: r, t: t, lvl: lvl }); });
+      t.rows.forEach(function (r) {
+        if (t.file && !accOk(r)) return;
+        var b = best.get(r.id); if (!b || lvl < b.lvl) best.set(r.id, { r: r, t: t, lvl: lvl });
+      });
     });
     obsLayer.clearLayers(); obs = []; counts = {}; countsDoy = {};
     taxa.forEach(function (t) { t.countsDoy = {}; });
@@ -1572,6 +1600,7 @@
     else { params.d1 = dayStr(dayNum(d1) - w); params.d2 = dayStr(dayNum(d2) + w); }
     if ($('quality').value === 'research') params.quality_grade = 'research';
     if ($('quality').value === 'verifiable') params.verifiable = true;
+    accParams(function (k, v) { params[k] = v; });
     var box = $('inView').checked ? boxOf(map.getBounds(), 0.1) : null;
     return { params: params, box: box, all: all, key: JSON.stringify([params, box]) };
   }
@@ -1714,7 +1743,15 @@
     if (p === 'lastyear') { $('d1').value = (y - 1) + '-01-01'; $('d2').value = (y - 1) + '-12-31'; }
     updateLinks();
   });
-  ['d1', 'd2', 'quality'].forEach(function (id) { $(id).addEventListener('change', updateLinks); });
+  ['d1', 'd2', 'quality', 'acc', 'accUnknown'].forEach(function (id) { $(id).addEventListener('change', updateLinks); });
+  // a new accuracy limit needs different sightings: reload (export files are re-filtered straight away)
+  ['acc', 'accUnknown'].forEach(function (id) {
+    $(id).addEventListener('change', function () {
+      $('accUnknownField').hidden = $('acc').value === 'any';
+      savePrefs(); writeHash();
+      if (taxa.some(function (t) { return !t.file; })) loadAll(); else rebuild();
+    });
+  });
 
   // ---------- iNaturalist export (zip or csv) ----------
   function parseCSV(text) {
@@ -1748,7 +1785,7 @@
       var iId = ix('id'), iDate = ix('observed_on'), iLat = ix('latitude'), iLon = ix('longitude');
       if (iId < 0 || iDate < 0 || iLat < 0 || iLon < 0) throw new Error('the file needs id, observed_on, latitude and longitude columns');
       var iUrl = ix('url'), iImg = ix('image_url'), iPlace = ix('place_guess'), iObs = ix('coordinates_obscured'),
-        iSci = ix('scientific_name'), iCom = ix('common_name'), iUser = ix('user_login');
+        iSci = ix('scientific_name'), iCom = ix('common_name'), iUser = ix('user_login'), iAcc = ix('positional_accuracy');
       var col = function (r, i) { return i >= 0 ? (r[i] || '') : ''; };
       var rows = [], skipped = 0, lo = Infinity, hi = -Infinity;
       table.forEach(function (r) {
@@ -1757,7 +1794,7 @@
         var day = dayNum(d); lo = Math.min(lo, day); hi = Math.max(hi, day);
         rows.push({ id: +r[iId] || r[iId], day: day, lat: lat, lon: lon, uri: col(r, iUrl) || ('https://www.inaturalist.org/observations/' + r[iId]),
           photo: col(r, iImg), place: col(r, iPlace), obscured: /^true$/i.test(col(r, iObs)),
-          sci: col(r, iSci), common: col(r, iCom), user: col(r, iUser) });
+          sci: col(r, iSci), common: col(r, iCom), user: col(r, iUser), acc: col(r, iAcc) === '' ? null : +col(r, iAcc) });
       });
       if (!rows.length) throw new Error('no rows with a date and coordinates');
       // the export becomes its own entry in the species list, with its own colour
@@ -1780,7 +1817,20 @@
     p.set('d1', $('d1').value); p.set('d2', $('d2').value);
     if ($('quality').value === 'research') p.set('quality_grade', 'research');
     if ($('quality').value === 'verifiable') p.set('verifiable', 'true');
+    accParams(function (k, v) { p.set(k, v); });
     return p.toString();
+  }
+  // positional accuracy: iNaturalist's acc_below (accuracy recorded and under the limit) or
+  // acc_below_or_unknown (also keeps sightings with no accuracy recorded, e.g. from phone photos)
+  function accParams(set) {
+    var a = $('acc').value; if (a === 'any') return;
+    set($('accUnknown').checked ? 'acc_below_or_unknown' : 'acc_below', a);
+  }
+  // the same test for sightings from an export file
+  function accOk(r) {
+    var a = $('acc').value; if (a === 'any') return true;
+    if (r.acc == null) return $('accUnknown').checked;
+    return +r.acc < +a;
   }
   function updateLinks() {
     $('srcInat').href = 'https://www.inaturalist.org/observations?' + inatQuery() + '&subview=map';
@@ -1874,7 +1924,7 @@
   var KM_STEPS = [0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 100, 125, 150, 200, 250, 300, 400, Infinity];
   function perimKm() { return KM_STEPS ? KM_STEPS[+$('perimKm').value] || Infinity : Infinity; }
   function setKm(v) { var i = KM_STEPS.indexOf(v === 'none' ? Infinity : +v); if (i >= 0) $('perimKm').value = i; }
-  if (prefs.perimKmV != null) setKm(prefs.perimKmV);
+  if (prefs.perimKm30 != null) setKm(prefs.perimKm30);
   if (hash.get('pkm')) setKm(hash.get('pkm'));
   function kmLabel(km) { return km === Infinity ? 'No limit' : km + ' km'; }
   $('perimKmOut').textContent = kmLabel(perimKm());
@@ -1992,26 +2042,40 @@
   function shownPoints(t) {
     var w = +$('win').value, all = obsShow === 'all', showObs = $('showObscured').checked, doy = allYears();
     return obs.filter(function (o) { return o.tx === t && (showObs || !o.obscured) && inWindow(o.day, doy, w, all); })
-      .map(function (o) { return [o.lat, o.lon]; });
+      .map(function (o) { return [o.lat, o.lon, o.day]; });
+  }
+  // the sightings an elevation range is worked out from: those around the current day (even with
+  // Always on), or every sighting on the map; then only those in the chosen area
+  function elevPts(t) {
+    if ($('elevUse').value === 'shown') return viewPts(shownPoints(t));
+    var w = +$('win').value, showObs = $('showObscured').checked, doy = allYears();
+    return viewPts(obs.filter(function (o) { return o.tx === t && (showObs || !o.obscured) && inWindow(o.day, doy, w, false); })
+      .map(function (o) { return [o.lat, o.lon, o.day]; }));
+  }
+  // the same choice for one outline's sightings (keeps them all if too few are left)
+  function rangePts(pts, doy) {
+    var b = elevBounds(), w = +$('win').value, byDay = $('elevUse').value === 'day';
+    var f = pts.filter(function (q) { return (!b || b.contains([q[0], q[1]])) && (!byDay || q[2] == null || inWindow(q[2], doy, w, false)); });
+    return f.length >= 3 ? f : pts;
   }
   function syncPerims() {
     perimLayer.clearLayers();
     var w = +$('win').value, all = obsShow === 'all', follow = $('perimElev').checked, clips = [], nowArea = 0, nowN = 0;
     // draw a set of outlines; with "follow the elevation band", rings with known elevations become cut areas
-    function put(groups, color, style) {
+    function put(groups, color, style, doy) {
       groups.forEach(function (gr) {
-        var r = follow && gr.ring.length >= 3 ? (customRange() || gr.range || clipRange(gr.pts)) : null;
+        var r = follow && gr.ring.length >= 3 ? (customRange() || gr.range || clipRange(rangePts(gr.pts, doy))) : null;
         if (style === 'now' && gr.ring.length >= 3) { nowArea += ringArea(gr.ring); nowN++; }
         if (r) { clips.push({ ring: gr.ring, lo: r[0], hi: r[1], rgb: hexRgb(color) }); drawRing(gr.ring, color, 'faint'); }
         else if (gr.ring.length > 1 || perimKm() !== Infinity || style === 'snap') drawRing(gr.ring, color, style);
       });
     }
     // the outline around what is on the map now
-    if ($('perimOn').checked && mode !== 'snow') taxa.forEach(function (t) { if (t.on) put(outlineGroups(shownPoints(t)), t.color, 'now'); });
+    if ($('perimOn').checked && mode !== 'snow') taxa.forEach(function (t) { if (t.on) put(outlineGroups(shownPoints(t)), t.color, 'now', allYears()); });
     // saved ones: always drawn when ticked, whatever the species and show settings
     perims.forEach(function (p) {
       if (!p.on) return;
-      if (p.kind === 'live') put(outlineGroups(p.pts.filter(function (q) { return inWindow(q[2], p.doy, w, all); })), p.color, 'live');
+      if (p.kind === 'live') put(outlineGroups(p.pts.filter(function (q) { return inWindow(q[2], p.doy, w, all); })), p.color, 'live', p.doy);
       else put(p.rings.map(function (r, k) {
         var e = p.elev && p.elev[k];
         return { ring: r, pts: [], range: e ? [e[0] - marginM(), e[1] + marginM()] : null };
@@ -2498,8 +2562,8 @@
       if (cr) bandBands.push({ lo: cr[0], hi: cr[1], rgb: [76, 110, 245], custom: true });
       else taxa.forEach(function (t) {
         if (!t.on) return;
-        var r = bandRange(viewPts(shownPoints(t)));
-        if (r) bandBands.push({ lo: r[0], hi: r[1], rgb: hexRgb(t.color), t: t });
+        var pts = elevPts(t), r = bandRange(pts);
+        if (r) bandBands.push({ lo: r[0], hi: r[1], rgb: hexRgb(t.color), t: t, n: elevsOf(pts).length });
       });
     }
     syncBandLayer();
@@ -2507,8 +2571,17 @@
     drawElevChart();
   }
   function renderElevInfo() {
-    var parts = bandBands.map(function (b) { return b.custom ? 'custom ' + fmtElev(b.lo) + '–' + fmtElev(b.hi) : displayName(b.t) + ' ' + fmtElev(b.lo + marginM()) + '–' + fmtElev(b.hi - marginM()); });
-    $('elevInfo').textContent = $('elevBand').checked ? (parts.length ? 'Band now: ' + parts.join(' · ') : 'Band now: not enough sightings with an elevation yet.') : '';
+    if (!$('elevBand').checked) { $('elevInfo').textContent = ''; return; }
+    var span = { 80: 'middle 80%', 50: 'middle 50%', all: 'all' }[$('elevSpan').value] || 'middle 80%';
+    var from = $('elevUse').value === 'day' ? 'within ±' + $('win').value + ' days of ' + md(cur) : obsShow === 'all' ? 'on the map, all dates (Always on)' : 'on the map';
+    var area = $('elevInView').checked ? ($('elevArea').value === 'fixed' ? ', in the fixed area' : ', in the map view') : '';
+    var lat = latTrend ? ', as if at ' + latRef().toFixed(1) + '°' : '';
+    var mg = marginM() > 0 ? ' (±' + fmtElev(marginM()) + ' margin included)' : '';
+    var parts = bandBands.map(function (b) {
+      if (b.custom) return 'custom ' + fmtElev(b.lo) + '–' + fmtElev(b.hi) + lat;
+      return displayName(b.t) + ' ' + fmtElev(b.lo) + '–' + fmtElev(b.hi) + mg + ': ' + span + ' of ' + b.n + ' sightings ' + from + area + lat;
+    });
+    $('elevInfo').textContent = parts.length ? 'Band now: ' + parts.join(' · ') : 'Band now: not enough sightings with an elevation ' + from + area + '.';
   }
   function elevChanged() { syncPerims(); syncElevation(); }
 
@@ -2627,6 +2700,7 @@
   if (EP.margin0 != null) $('elevMargin').value = EP.margin0;       // new key: the margin now starts at 0
   $('elevInView').checked = !!EP.inView;
   $('elevLatAdj').checked = !!EP.lat;
+  if (EP.use === 'shown') $('elevUse').value = 'shown';
   if (EP.area === 'fixed') $('elevArea').value = 'fixed';
   if (Array.isArray(EP.box)) elevBox = EP.box;
   function rangeLabels() { var un = useFeet() ? ' (ft)' : ' (m)'; $('elevLoLbl').textContent = 'From' + un; $('elevHiLbl').textContent = 'To' + un; }
@@ -2636,7 +2710,7 @@
   function elevPrefs() {
     prefs.elev = { unit: $('elevUnit').value, band: $('elevBand').checked, chart: $('elevChartOn').checked, follow: $('perimElev').checked,
       span: $('elevSpan').value, detail: $('elevDetail').value, margin0: $('elevMargin').value, inView: $('elevInView').checked,
-      lat: $('elevLatAdj').checked, area: $('elevArea').value, box: elevBox };
+      lat: $('elevLatAdj').checked, area: $('elevArea').value, box: elevBox, use: $('elevUse').value };
     var cr = customRange(); if (cr) { prefs.elev.lo = Math.round(cr[0]); prefs.elev.hi = Math.round(cr[1]); }
     else if (EP.lo != null) { prefs.elev.lo = EP.lo; prefs.elev.hi = EP.hi; }
     savePrefs();
@@ -2662,7 +2736,7 @@
     setElevBox(map.getBounds()); $('elevArea').value = 'fixed'; elevPrefs(); elevChanged();
     setStatus('The elevation band and chart now use the sightings in this view.');
   });
-  ['elevBand', 'elevChartOn', 'perimElev', 'elevSpan', 'elevDetail', 'elevInView', 'elevArea', 'elevLatAdj'].forEach(function (id) {
+  ['elevBand', 'elevChartOn', 'perimElev', 'elevSpan', 'elevDetail', 'elevInView', 'elevArea', 'elevLatAdj', 'elevUse'].forEach(function (id) {
     $(id).addEventListener('change', function () { elevPrefs(); requestElevations(); elevChanged(); });
   });
   // choosing "Custom range…" starts from the band shown now (or 1,000–2,000 m) so there is something to edit
@@ -2710,6 +2784,7 @@
     else { if (d1) p.set('d1', d1); if (d2) p.set('d2', d2); }
     if ($('quality').value === 'research') p.set('quality_grade', 'research');
     if ($('quality').value === 'verifiable') p.set('verifiable', 'true');
+    accParams(function (k, v) { p.set(k, v); });
     return p.toString();
   }
   function syncInatTiles() {
@@ -2782,7 +2857,7 @@
   $('drawAs').addEventListener('change', function () { savePrefs(); writeHash(); update(); });
   // switching between "these dates" and "every year" needs different sightings, so load them
   $('years').addEventListener('change', function () { savePrefs(); obsFields(); if (taxa.length) loadAll(); else writeHash(); });
-  ['d1', 'd2', 'quality'].forEach(function (id) { $(id).addEventListener('change', function () { if (useTiles()) update(); }); });
+  ['d1', 'd2', 'quality', 'acc', 'accUnknown'].forEach(function (id) { $(id).addEventListener('change', function () { if (useTiles()) update(); }); });
   document.addEventListener('keydown', function (e) {
     var t = e.target.tagName;
     if (t === 'SELECT' || t === 'TEXTAREA' || (t === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox')) return;
