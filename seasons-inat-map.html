@@ -580,7 +580,16 @@
         </div>
         <p class="hint" id="hElevArea" hidden>Works out the band and the chart from the sightings in that area only, e.g. one mountain range. A fixed area stays put (dashed box) while you move the map.</p>
         <div class="opt"><label class="check"><input id="elevLatAdj" type="checkbox"> Adjust for latitude</label><button class="qbtn" type="button" data-h="hElevLat" aria-expanded="false" aria-label="What is this?">?</button></div>
-        <p class="hint" id="hElevLat" hidden>Further south, the same stage of the season happens higher up. This fits that trend from the loaded sightings (allowing for the date) and compares every sighting as if it were at the latitude of the map's centre (or the fixed area's). The band on the map tilts to match.</p>
+        <p class="hint" id="hElevLat" hidden>Further south, the same stage of the season happens higher up. This fits that trend from the loaded sightings (allowing for the date) and compares every sighting as if it were at the latitude of the map's centre (or the fixed area's). The band on the map tilts to match. <i>Set rate</i> uses your own figure instead, for when there are too few sightings or the fit looks wrong. A negative rate means higher further north.</p>
+        <div id="elevLatRateRow" hidden>
+          <label class="field"><span>Rate</span>
+            <select id="elevLatMode">
+              <option value="auto" selected>Auto (from the sightings)</option>
+              <option value="set">Set rate</option>
+            </select></label>
+          <label class="field" id="elevLatSetField" hidden><span id="elevLatSetLabel">Metres higher per degree further south</span>
+            <input id="elevLatRate" type="number" step="any" inputmode="decimal" placeholder="e.g. 120"></label>
+        </div>
         <p class="muted" id="elevLatInfo" style="margin:0 0 8px"></p>
         <div class="field" id="elevMarginField"><span>Margin above and below</span>
           <div class="rangeRow"><input id="elevMargin" type="range" min="0" max="500" step="10" value="0" aria-label="Elevation margin"><output id="elevMarginOut" style="width:5.2em">±0 m</output></div></div>
@@ -2629,8 +2638,18 @@
   }
   // ---- latitude trend: elevation = a + b·latitude + c·day of year, fitted to the loaded sightings ----
   var latTrend = null;
+  var latFit = null;                                   // the fit from the sightings, kept for reference with a set rate
+  // a typed rate, in metres higher per degree further south, or null
+  function latSetRate() {
+    if ($('elevLatMode').value !== 'set') return null;
+    var v = parseFloat($('elevLatRate').value); if (!isFinite(v)) return null;
+    return useFeet() ? v / 3.28084 : v;
+  }
   function fitLatTrend() {
-    latTrend = null;
+    latFit = null; fitLatAuto();
+    latTrend = $('elevLatAdj').checked ? (latSetRate() != null ? { b: -latSetRate(), n: 0, set: true } : latFit) : null;
+  }
+  function fitLatAuto() {
     if (!$('elevLatAdj').checked) return;
     var showObs = $('showObscured').checked, rows = [];
     obs.forEach(function (o) {
@@ -2646,17 +2665,28 @@
     rows.forEach(function (r) { var l = r[0] - ml, d = r[1] - md2, e = r[2] - me; sll += l * l; sdd += d * d; sld += l * d; sle += l * e; sde += d * e; });
     var det = sll * sdd - sld * sld;
     var b = Math.abs(det) > 1e-9 ? (sle * sdd - sde * sld) / det : sle / sll;   // metres per degree north
-    latTrend = { b: b, n: n };
+    latFit = { b: b, n: n };
   }
   function latRef() { var b = elevBounds(); return (b || map.getBounds()).getCenter().lat; }
   // an elevation as if the place were at the reference latitude
   function adjE(e, lat) { return latTrend ? e - latTrend.b * (lat - latRef()) : e; }
   function renderLatInfo() {
+    $('elevLatRateRow').hidden = !$('elevLatAdj').checked;
+    $('elevLatSetField').hidden = $('elevLatMode').value !== 'set';
+    $('elevLatSetLabel').textContent = (useFeet() ? 'Feet' : 'Metres') + ' higher per degree further south';
     if (!$('elevLatAdj').checked) { $('elevLatInfo').textContent = ''; return; }
+    var where = ' Elevations shown as if at ' + latRef().toFixed(1) + '°' + (latRef() >= 0 ? 'N' : 'S') + '.';
+    var perDeg = function (b) { return Math.abs(b) < 0.05 ? 'no change with latitude' : fmtElev(Math.abs(b)).replace(/^-/, '') + ' higher per degree further ' + (b < 0 ? 'south' : 'north'); };
+    if ($('elevLatMode').value === 'set') {
+      $('elevLatInfo').textContent = latTrend
+        ? 'Set rate: ' + perDeg(latTrend.b) + '.' + (latFit ? ' The sightings suggest about ' + perDeg(latFit.b) + '.' : '') + where
+        : 'Type a rate to use.' + (latFit ? ' The sightings suggest about ' + perDeg(latFit.b) + '.' : '');
+      return;
+    }
     if (!latTrend) { $('elevLatInfo').textContent = 'Needs at least 20 sightings with elevations, spread over more than 1° of latitude.'; return; }
     var b = latTrend.b, per = fmtElev(Math.abs(b)).replace(/^-/, '');
     $('elevLatInfo').textContent = 'Trend: sightings sit about ' + per + ' higher per degree further ' + (b < 0 ? 'south' : 'north') +
-      ' (from ' + latTrend.n.toLocaleString() + ' sightings, allowing for the date). Elevations shown as if at ' + latRef().toFixed(1) + '°' + (latRef() >= 0 ? 'N' : 'S') + '.';
+      ' (from ' + latTrend.n.toLocaleString() + ' sightings, allowing for the date).' + where;
   }
   function elevsOf(pts) {
     var out = [];
@@ -2919,6 +2949,8 @@
   if (EP.margin0 != null) $('elevMargin').value = EP.margin0;       // new key: the margin now starts at 0
   $('elevInView').checked = !!EP.inView;
   $('elevLatAdj').checked = !!EP.lat;
+  if (EP.latMode === 'set') $('elevLatMode').value = 'set';
+  if (EP.latRate != null && isFinite(EP.latRate)) $('elevLatRate').value = +(useFeet() ? EP.latRate * 3.28084 : EP.latRate).toFixed(1);
   if (EP.use === 'shown') $('elevUse').value = 'shown';
   $('perimSaveCut').checked = EP.saveCut != null ? !!EP.saveCut : $('perimElev').checked;
   $('perimSaveCut').addEventListener('change', function () { elevPrefs(); if (this.checked) requestElevations(); });
@@ -2932,7 +2964,7 @@
   function elevPrefs() {
     prefs.elev = { unit: $('elevUnit').value, band: $('elevBand').checked, chart: $('elevChartOn').checked, follow: $('perimElev').checked,
       span: $('elevSpan').value, detail: $('elevDetail').value, margin0: $('elevMargin').value, inView: $('elevInView').checked,
-      lat: $('elevLatAdj').checked, area: $('elevArea').value, box: elevBox, use: $('elevUse').value, saveCut: $('perimSaveCut').checked };
+      lat: $('elevLatAdj').checked, latMode: $('elevLatMode').value, latRate: latSetRate() != null ? Math.round(latSetRate() * 10) / 10 : (EP.latRate != null ? EP.latRate : null), area: $('elevArea').value, box: elevBox, use: $('elevUse').value, saveCut: $('perimSaveCut').checked };
     var cr = customRange(); if (cr) { prefs.elev.lo = Math.round(cr[0]); prefs.elev.hi = Math.round(cr[1]); }
     else if (EP.lo != null) { prefs.elev.lo = EP.lo; prefs.elev.hi = EP.hi; }
     savePrefs();
@@ -2944,6 +2976,8 @@
     var lo = parseFloat($('elevLo').value), hi = parseFloat($('elevHi').value), ft = useFeet();
     // the boxes still hold the old unit: metres if we just switched to feet, feet otherwise
     if (isFinite(lo) && isFinite(hi)) showRange(ft ? [lo, hi] : [lo / 3.28084, hi / 3.28084]);
+    var lr = parseFloat($('elevLatRate').value);
+    if (isFinite(lr)) $('elevLatRate').value = Math.round(ft ? lr * 3.28084 : lr / 3.28084);
     rangeLabels();
     var v = +$('elevMargin').value;
     $('elevMargin').max = ft ? 1500 : 500; $('elevMargin').step = ft ? 50 : 10;
@@ -2958,7 +2992,12 @@
     setElevBox(map.getBounds()); $('elevArea').value = 'fixed'; elevPrefs(); elevChanged();
     setStatus('The elevation band and chart now use the sightings in this view.');
   });
-  ['elevBand', 'elevChartOn', 'perimElev', 'elevSpan', 'elevDetail', 'elevInView', 'elevArea', 'elevLatAdj', 'elevUse'].forEach(function (id) {
+  // "Set rate" starts from the fitted rate, so there is something to adjust
+  $('elevLatMode').addEventListener('change', function () {
+    if (this.value === 'set' && !isFinite(parseFloat($('elevLatRate').value)) && latFit)
+      $('elevLatRate').value = Math.round(-latFit.b * (useFeet() ? 3.28084 : 1));
+  });
+  ['elevBand', 'elevChartOn', 'perimElev', 'elevSpan', 'elevDetail', 'elevInView', 'elevArea', 'elevLatAdj', 'elevUse', 'elevLatMode', 'elevLatRate'].forEach(function (id) {
     $(id).addEventListener('change', function () { elevPrefs(); requestElevations(); elevChanged(); });
   });
   // choosing "Custom range…" starts from the band shown now (or 1,000–2,000 m) so there is something to edit

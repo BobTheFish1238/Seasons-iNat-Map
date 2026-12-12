@@ -128,6 +128,10 @@ Open `seasons-inat-map.html` in a browser. There is no build step, server or API
     map's centre (or the fixed area's), so the chart and band compare like with like; the band on the map
     tilts to match, sitting higher in the south. The fitted trend is shown (e.g. "about 650 ft higher per
     degree further south"). It needs 20+ sightings with elevations spread over more than 1° of latitude.
+    *Rate* is *Auto (from the sightings)* by default. *Set rate* uses your own figure, in metres or feet
+    higher per degree further south (negative for higher further north; 0 means no change). Use it when
+    there are too few sightings for a fit or the fit looks wrong. It starts from the fitted rate, still
+    shows that rate for comparison, and is remembered.
   - *Follow the elevation band* (Perimeters): cuts each outline to the terrain within its sightings'
     elevation range plus the margin, so a ridge or valley between two groups of sightings is left out.
     Saved outlines keep the elevation range the map is cutting with at that moment (with *Around the
