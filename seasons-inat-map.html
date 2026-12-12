@@ -195,6 +195,11 @@
   .dot.hollow { background: transparent; border-color: var(--muted); box-shadow: none; }
   #speed { width: auto; min-height: 32px; padding: 4px 8px; font-size: 12px; }
   #chartwrap { position: relative; height: 40px; margin-top: 5px; }
+  #elevPanel { margin-top: 6px; }
+  #elevChart { width: 100%; height: 130px; display: block; cursor: pointer; }
+  .elevNow { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #elevBtn[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+  @media (max-width: 900px) { #elevChart { height: 100px; } }
   #timeline .icon { width: 32px; min-height: 32px; }
   #chart { width: 100%; height: 100%; display: block; cursor: pointer; touch-action: none; }
   #slider { margin: 2px 0 0; height: 16px; }
@@ -336,6 +341,9 @@
       <div class="field"><span>Ignore small clusters</span>
         <div class="rangeRow"><input id="perimMin" type="range" min="1" max="20" value="1" aria-label="Smallest cluster to outline, in sightings"><output id="perimMinOut" style="width:5.2em">Keep all</output></div></div>
       <p class="muted" style="margin:-4px 0 8px">Leaves out clusters with fewer sightings than this, so a few stray records don't add circles or stretch an outline. Use it with <i>Join sightings up to</i>.</p>
+      <label class="check"><input id="perimElev" type="checkbox"> Follow the elevation band</label>
+      <p class="muted" style="margin:2px 0 8px">Cuts each outline to the terrain within its sightings' elevation range (plus the margin under <i>Elevation</i>), so a ridge or valley between sightings is left out. Shown as a shaded area with a solid edge.</p>
+      <p class="muted" id="perimInfo" style="margin:0 0 8px"></p>
       <div class="btnrow">
         <button id="perimSnap" class="chip" type="button" title="Keep the outline as it is right now">Save outline</button>
         <button id="perimLive" class="chip" type="button" title="Keep the sightings, so the outline still follows the slider">Save live outline</button>
@@ -349,6 +357,32 @@
         <button id="perimExport" class="chip" type="button" disabled>Export all</button>
         <button id="perimShare" class="chip" type="button" disabled>Share all</button>
       </div>
+    </section>
+
+    <section id="elevSection" data-sec="elev">
+      <h2>Elevation</h2>
+      <label class="check"><input id="elevChartOn" type="checkbox"> Elevation chart above the timeline</label>
+      <label class="check"><input id="elevBand" type="checkbox"> Elevation band on the map</label>
+      <p class="muted" style="margin:2px 0 8px">Shades the terrain within the elevation range of the sightings shown, in each species' colour. Play the timeline to watch the band climb.</p>
+      <div class="grid2">
+        <label class="field"><span>Band covers</span>
+          <select id="elevSpan">
+            <option value="80" selected>Middle 80% of sightings</option>
+            <option value="50">Middle 50%</option>
+            <option value="all">All sightings</option>
+          </select></label>
+        <label class="field"><span>Terrain detail</span>
+          <select id="elevDetail">
+            <option value="std" selected>Standard (faster)</option>
+            <option value="high">High (sharper)</option>
+          </select></label>
+      </div>
+      <div class="field"><span>Margin above and below</span>
+        <div class="rangeRow"><input id="elevMargin" type="range" min="0" max="500" step="10" value="100" aria-label="Elevation margin"><output id="elevMarginOut" style="width:5.2em">±100 m</output></div></div>
+      <label class="field"><span>Units</span>
+        <select id="elevUnit"><option value="ft">Feet</option><option value="m">Metres</option></select></label>
+      <p class="muted" id="elevInfo" style="margin:0 0 6px"></p>
+      <p class="muted" style="margin:0">Sightings' elevations: Copernicus DEM (90 m) via Open-Meteo, looked up once and saved in this browser. Terrain: AWS Terrain Tiles. Obscured sightings (±20 km) have rough elevations — untick <i>Show obscured locations</i> to leave them out.</p>
     </section>
 
     <section data-sec="dates">
@@ -541,9 +575,15 @@
       <span><i class="dot"></i>Exact</span>
       <span><i class="dot hollow"></i>Obscured (~20 km)</span>
     </div>
+    <button id="elevBtn" class="icon" type="button" aria-label="Elevation chart" title="Elevation chart">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M2 20l7-12 4 6 3-4 6 10z"/><path d="M7.5 10.5l1.5 1.5 1.5-1.5"/></svg></button>
     <select id="speed" aria-label="Playback speed">
       <option value="1200">0.5×</option><option value="600" selected>1×</option><option value="250">2×</option><option value="100">4×</option>
     </select>
+  </div>
+  <div id="elevPanel" hidden>
+    <div id="elevNow" class="elevNow"></div>
+    <canvas id="elevChart" aria-label="Elevation of sightings over the timeline; tap to jump to a day"></canvas>
   </div>
   <div id="chartwrap"><canvas id="chart" aria-hidden="true"></canvas></div>
   <input id="slider" type="range" min="0" max="0" value="0" aria-label="Date">
@@ -610,6 +650,7 @@
     prefs = { win: $('win').value, size: $('dotSize').value, op: $('snowOp').value, base: $('basemap').value,
       spring: $('spring').value, plant: $('plant').value, ssrc: $('ssrc').value, sop: $('springOp').value,
       years: $('years').value, obsShow: obsShow, drawAs: $('drawAs').value, perimOn: $('perimOn').checked, perimKm: $('perimKm').value, perimShape: $('perimShape').value, perimMin: $('perimMin').value,
+      elev: prefs.elev,       // kept as is; set by the elevation settings
       fade: $('fade').checked, obsc: $('showObscured').checked, speed: $('speed').value, layer: $('layer').value, inView: $('inView').checked, mode: mode,
       taxa: taxa.filter(function (t) { return !t.file; }).map(serT) };
     try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) { /* storage unavailable */ }
@@ -716,7 +757,7 @@
   };
   if (!bases[$('basemap').value]) $('basemap').value = 'osm';
   var curBase = bases[$('basemap').value].addTo(map);
-  map.attributionControl.addAttribution('Snow: <a href="https://www.nohrsc.noaa.gov/" target="_blank" rel="noopener">NOAA NOHRSC</a> · Spring: <a href="https://www.usanpn.org/data/spring_indices" target="_blank" rel="noopener">USA-NPN</a> · Observations: <a href="https://www.inaturalist.org/" target="_blank" rel="noopener">iNaturalist</a>');
+  map.attributionControl.addAttribution('Snow: <a href="https://www.nohrsc.noaa.gov/" target="_blank" rel="noopener">NOAA NOHRSC</a> · Spring: <a href="https://www.usanpn.org/data/spring_indices" target="_blank" rel="noopener">USA-NPN</a> · Observations: <a href="https://www.inaturalist.org/" target="_blank" rel="noopener">iNaturalist</a> · Elevation: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (Copernicus DEM)');
   $('basemap').addEventListener('change', function () { map.removeLayer(curBase); curBase = bases[this.value].addTo(map); curBase.bringToBack(); savePrefs(); });
   map.createPane('inatTiles'); map.getPane('inatTiles').style.zIndex = 390;
   map.createPane('spring'); map.getPane('spring').style.zIndex = 240;     // spring under snow, so the snow line stays visible
@@ -1400,6 +1441,7 @@
       '<div><b><i class="pdot" style="background:' + (t.color || '#888') + '"></i>' + esc(o.common || o.sci || displayName(t)) + '</b>' +
       (o.common && o.sci ? '<br><i>' + esc(o.sci) + '</i>' : '') + '</div>' +
       '<div class="meta">' + esc(dayLabel(o.day)) + (o.user ? ' · @' + esc(o.user) : '') + (o.place ? '<br>' + esc(o.place) : '') +
+      (elevAt(o.lat, o.lon) !== null ? '<br>Elevation ' + fmtElev(elevAt(o.lat, o.lon)) + (o.obscured ? ' (rough)' : '') : '') +
       (o.obscured ? '<br><i>Location obscured by iNaturalist (≈ ±20 km)</i>' : '') +
       (o.attribution ? '<br>Photo ' + esc(o.attribution) : '') + '</div>' +
       (uri ? '<a class="go" href="' + esc(uri) + '" target="_blank" rel="noopener">Open observation on iNaturalist ↗</a>' : '') +
@@ -1430,6 +1472,7 @@
       obs.push(r); counts[r.day] = (counts[r.day] || 0) + 1; v.t.counts[r.day] = (v.t.counts[r.day] || 0) + 1; v.t.shown++;
     });
     update(); updateStats();
+    requestElevations();      // only does anything while an elevation feature is on
   }
   function fromApi(o) {
     if (!o.observed_on || !o.geojson) return null;
@@ -1882,10 +1925,11 @@
     } catch (e) { return hull(pts); }
   }
   // one outline (ring) per cluster big enough to keep
-  function outlines(pts) {
+  function outlineGroups(pts) {
     var min = perimMin();
-    return clusters(pts, perimKm()).filter(function (g) { return g.length >= min; }).map(shapeOf);
+    return clusters(pts, perimKm()).filter(function (g) { return g.length >= min; }).map(function (g) { return { ring: shapeOf(g), pts: g }; });
   }
+  function outlines(pts) { return outlineGroups(pts).map(function (g) { return g.ring; }); }
 
   // convex hull of [lat, lng] points (Andrew's monotone chain, with longitude as x)
   function hull(pts) {
@@ -1901,6 +1945,10 @@
   }
   // draw one outline: a polygon for 3+ corners, a line for 2, a small circle for a lone sighting
   function drawRing(ring, color, style) {
+    if (style === 'faint') {     // the outline behind an elevation-cut area: just a light guide line
+      if (ring.length >= 3) perimLayer.addLayer(L.polygon(ring, { pane: 'perims', interactive: false, color: color, weight: 1.2, opacity: 0.5, fill: false, dashArray: '3 5' }));
+      return;
+    }
     var o = { pane: 'perims', interactive: false, color: color, weight: style === 'live' ? 2.5 : 2, opacity: 0.95,
       fillColor: color, fillOpacity: style === 'now' ? 0.1 : 0.06, dashArray: style === 'snap' ? '7 5' : style === 'live' ? '2 6' : null, lineCap: 'round' };
     // a white edge under each outline keeps it visible where it runs along dots of the same colour
@@ -1926,16 +1974,31 @@
   }
   function syncPerims() {
     perimLayer.clearLayers();
-    var w = +$('win').value, all = obsShow === 'all';
+    var w = +$('win').value, all = obsShow === 'all', follow = $('perimElev').checked, clips = [], nowArea = 0, nowN = 0;
+    // draw a set of outlines; with "follow the elevation band", rings with known elevations become cut areas
+    function put(groups, color, style) {
+      groups.forEach(function (gr) {
+        var r = follow && gr.ring.length >= 3 ? (gr.range || clipRange(gr.pts)) : null;
+        if (style === 'now' && gr.ring.length >= 3) { nowArea += ringArea(gr.ring); nowN++; }
+        if (r) { clips.push({ ring: gr.ring, lo: r[0], hi: r[1], rgb: hexRgb(color) }); drawRing(gr.ring, color, 'faint'); }
+        else if (gr.ring.length > 1 || perimKm() !== Infinity || style === 'snap') drawRing(gr.ring, color, style);
+      });
+    }
     // the outline around what is on the map now
-    if ($('perimOn').checked && mode !== 'snow') taxa.forEach(function (t) { if (t.on) drawRings(outlines(shownPoints(t)), t.color, 'now'); });
+    if ($('perimOn').checked && mode !== 'snow') taxa.forEach(function (t) { if (t.on) put(outlineGroups(shownPoints(t)), t.color, 'now'); });
     // saved ones: always drawn when ticked, whatever the species and show settings
     perims.forEach(function (p) {
       if (!p.on) return;
-      if (p.kind === 'live') {
-        drawRings(outlines(p.pts.filter(function (q) { return inWindow(q[2], p.doy, w, all); })), p.color, 'live');
-      } else drawRings(p.rings, p.color, 'snap');
+      if (p.kind === 'live') put(outlineGroups(p.pts.filter(function (q) { return inWindow(q[2], p.doy, w, all); })), p.color, 'live');
+      else put(p.rings.map(function (r, k) {
+        var e = p.elev && p.elev[k];
+        return { ring: r, pts: [], range: e ? [e[0] - marginM(), e[1] + marginM()] : null };
+      }), p.color, 'snap');
     });
+    bandClips = clips;
+    if (bandLayer || clips.length) { syncBandLayer(); repaintBand(); }
+    $('perimInfo').textContent = $('perimOn').checked && nowN
+      ? 'Outlined now: ' + nowN + ' area' + (nowN === 1 ? '' : 's') + ', ' + fmtArea(nowArea) + (follow ? ' before the elevation cut' : '') + '.' : '';
   }
   var r4 = function (v) { return Math.round(v * 1e4) / 1e4; };
   function savePerims() {
@@ -1958,10 +2021,13 @@
     var list = [];
     taxa.forEach(function (t) {
       if (!t.on) return;
-      var pts = shownPoints(t), rings = outlines(pts), km = perimKm();
+      var pts = shownPoints(t), groups = outlineGroups(pts), rings = groups.map(function (g) { return g.ring; }), km = perimKm();
+      var area = rings.reduce(function (a, r) { return a + ringArea(r); }, 0);
       if (rings.length && (pts.length >= 2 || km !== Infinity)) list.push({ kind: 'snap', name: displayName(t) + ' · ' + whenLabel(), color: t.color, taxon: t.name || displayName(t),
         rings: rings.map(function (r) { return r.map(function (q) { return [r4(q[0]), r4(q[1])]; }); }),
-        note: 'Outline · ' + whenLabel() + (km !== Infinity ? ' · ' + rings.length + ' cluster' + (rings.length === 1 ? '' : 's') + ' within ' + km + ' km' : '') + ' · ' + perimShape()[0].toLowerCase(), created: Date.now() });
+        elev: groups.map(function (g) { var e = elevsOf(g.pts); return e.length ? [e[0], e[e.length - 1]] : null; }),
+        area: area,
+        note: 'Outline · ' + whenLabel() + (km !== Infinity ? ' · ' + rings.length + ' cluster' + (rings.length === 1 ? '' : 's') + ' within ' + km + ' km' : '') + ' · ' + perimShape()[0].toLowerCase() + (fmtArea(area) ? ' · ' + fmtArea(area) : ''), created: Date.now() });
     });
     addPerims(list, 'outline');
   });
@@ -2015,7 +2081,7 @@
   function perimById(el) { var row = el.closest('.prow'); var id = row && +row.getAttribute('data-id'); return perims.filter(function (p) { return p.id === id; })[0]; }
   $('perimList').addEventListener('change', function (e) {
     var p = perimById(e.target); if (!p) return;
-    if (e.target.classList.contains('pon')) { p.on = e.target.checked; syncPerims(); }
+    if (e.target.classList.contains('pon')) { p.on = e.target.checked; syncPerims(); if (p.on) requestElevations(); }
     if (e.target.classList.contains('pname')) p.name = e.target.value.trim() || p.name;
     savePerims();
   });
@@ -2034,6 +2100,7 @@
     var ll = function (q) { return [q[1], q[0]]; };
     return { type: 'FeatureCollection', features: list.map(function (p) {
       var props = { name: p.name, color: p.color, taxon: p.taxon || '', kind: p.kind === 'live' ? 'live' : 'outline', note: p.note || '',
+        elevRanges: p.elev || undefined, areaKm2: p.area ? Math.round(p.area * 10) / 10 : undefined,
         created: new Date(p.created || Date.now()).toISOString(), source: 'Seasons iNat Map' };
       if (p.kind === 'live') {
         props.dates = p.pts.map(function (q) { return dayStr(q[2]); }); props.allYears = !!p.doy;
@@ -2102,7 +2169,8 @@
         if (r.length > 3 && r[0][0] === r[r.length - 1][0] && r[0][1] === r[r.length - 1][1]) r.pop();
         return r;
       }).filter(function (r) { return r.length >= 1; });
-      if (rings.length) out.push(Object.assign(base, { kind: 'snap', rings: rings, note: pr.note || 'Outline · imported' }));
+      var er = Array.isArray(pr.elevRanges) && pr.elevRanges.length === rings.length ? pr.elevRanges : null;
+      if (rings.length) out.push(Object.assign(base, { kind: 'snap', rings: rings, elev: er, note: pr.note || 'Outline · imported' }));
     });
     return out;
   }
@@ -2127,6 +2195,346 @@
     $(id).addEventListener('change', function () { savePrefs(); writeHash(); });
   });
   renderPerimList();
+
+  // ---------- elevation ----------
+  // Sightings' elevations: Open-Meteo's elevation API (Copernicus DEM GLO-90, 90 m, worldwide), 100
+  // points per request, about one request a second; saved in this browser (IndexedDB) so each place is
+  // looked up once. If that service cannot be reached, the terrain tiles below are read instead.
+  // Terrain: AWS Terrain Tiles ("Terrarium" PNGs, height = R*256 + G + B/256 - 32768 metres), the same
+  // source SporeSpots uses. Standard detail reads them at zoom 10 (~150 m), high detail at zoom 13 (~19 m).
+  var ELEV_API = 'https://api.open-meteo.com/v1/elevation';
+  var TERRARIUM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/';
+  var elevCache = new Map(), elevQueue = [], elevQueued = new Set(), elevBusy = false, elevApiOk = true, elevDbReady = null;
+  var ekey = function (lat, lon) { return (+lat).toFixed(4) + ',' + (+lon).toFixed(4); };
+  function elevAt(lat, lon) { var v = elevCache.get(ekey(lat, lon)); return typeof v === 'number' ? v : null; }
+  function elevDb() {
+    if (!elevDbReady) elevDbReady = new Promise(function (res) {
+      try {
+        var r = indexedDB.open('seasonsinatmap-elev', 1);
+        r.onupgradeneeded = function () { r.result.createObjectStore('e'); };
+        r.onsuccess = function () {
+          var d = r.result;
+          var cur2 = d.transaction('e').objectStore('e').openCursor();
+          cur2.onsuccess = function () { var c = cur2.result; if (c) { elevCache.set(c.key, c.value); c.continue(); } else res(d); };
+          cur2.onerror = function () { res(d); };
+        };
+        r.onerror = function () { res(null); };
+      } catch (e) { res(null); }
+    });
+    return elevDbReady;
+  }
+  function elevSave(pairs) {
+    elevDb().then(function (d) {
+      if (!d) return;
+      try { var st = d.transaction('e', 'readwrite').objectStore('e'); pairs.forEach(function (p) { st.put(p[1], p[0]); }); } catch (e) { /* ignore */ }
+    });
+  }
+  // queue every loaded sighting (and saved live outline point) that has no elevation yet
+  function requestElevations() {
+    if (!$('elevChartOn').checked && !$('elevBand').checked && !$('perimElev').checked) return;
+    elevDb().then(function () {
+      var add = function (lat, lon) { var k = ekey(lat, lon); if (!elevCache.has(k) && !elevQueued.has(k)) { elevQueued.add(k); elevQueue.push([+lat, +lon, k]); } };
+      obs.forEach(function (o) { add(o.lat, o.lon); });
+      perims.forEach(function (p) { if (p.on && p.kind === 'live') p.pts.forEach(function (q) { add(q[0], q[1]); }); });
+      if (elevQueue.length && !elevBusy) elevPump();
+      else elevChanged();
+    });
+  }
+  async function elevPump() {
+    elevBusy = true;
+    var total = elevQueue.length, done = 0;
+    try {
+      while (elevQueue.length) {
+        var batch = elevQueue.splice(0, 100), got = null;
+        if (total > 100) setStatus('Looking up elevations… ' + done.toLocaleString() + ' of ' + total.toLocaleString(), 'busy');
+        if (elevApiOk) {
+          try {
+            var r = await fetch(ELEV_API + '?latitude=' + batch.map(function (b) { return b[0].toFixed(4); }).join(',') +
+              '&longitude=' + batch.map(function (b) { return b[1].toFixed(4); }).join(','));
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            got = ((await r.json()) || {}).elevation;
+            if (!Array.isArray(got) || got.length !== batch.length) throw new Error('bad reply');
+          } catch (e) { elevApiOk = false; got = null; }
+        }
+        if (!got) got = await Promise.all(batch.map(function (b) { return demSample(b[0], b[1], 11); }));
+        var pairs = batch.map(function (b, i) { var v = got[i]; v = typeof v === 'number' && isFinite(v) ? Math.round(v) : null; return [b[2], v]; });
+        pairs.forEach(function (p) { elevCache.set(p[0], p[1]); elevQueued.delete(p[0]); });
+        elevSave(pairs.filter(function (p) { return p[1] !== null; }));
+        done += batch.length;
+        elevChanged();
+        if (elevQueue.length && elevApiOk) await new Promise(function (res) { setTimeout(res, 1100); });   // keep to about one request a second
+      }
+      if (total > 100) setStatus('Elevations ready for ' + total.toLocaleString() + ' places.');
+    } finally { elevBusy = false; }
+  }
+
+  // ---- terrain tiles ----
+  var demCache = new Map(), demCv = null;
+  function demTile(z, x, y) {
+    var n = 1 << z; x = ((x % n) + n) % n;
+    if (y < 0 || y >= n) return Promise.resolve(null);
+    var key = z + '/' + x + '/' + y;
+    if (demCache.has(key)) { var c = demCache.get(key); demCache.delete(key); demCache.set(key, c); return c; }
+    var p = fetch(TERRARIUM + key + '.png').then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); })
+      .then(function (b) { return createImageBitmap(b); })
+      .then(function (bm) {
+        if (!demCv) demCv = document.createElement('canvas');
+        demCv.width = demCv.height = 256;
+        var cx = demCv.getContext('2d', { willReadFrequently: true });
+        cx.clearRect(0, 0, 256, 256); cx.drawImage(bm, 0, 0, 256, 256);
+        var raw = cx.getImageData(0, 0, 256, 256).data, g = new Float32Array(65536);
+        for (var i = 0; i < 65536; i++) g[i] = raw[i * 4] * 256 + raw[i * 4 + 1] + raw[i * 4 + 2] / 256 - 32768;
+        return g;
+      }).catch(function () { demCache.delete(key); return null; });
+    demCache.set(key, p);
+    if (demCache.size > 160) demCache.delete(demCache.keys().next().value);
+    return p;
+  }
+  function demSample(lat, lon, z) {
+    var p = map.project([lat, lon], z), x = Math.floor(p.x / 256), y = Math.floor(p.y / 256);
+    return demTile(z, x, y).then(function (g) {
+      if (!g) return null;
+      var px = Math.min(255, Math.max(0, Math.floor(p.x - x * 256))), py = Math.min(255, Math.max(0, Math.floor(p.y - y * 256)));
+      return g[py * 256 + px];
+    });
+  }
+
+  // ---- units and ranges ----
+  function useFeet() { return $('elevUnit').value === 'ft'; }
+  function fmtElev(m) { return m == null ? '—' : (useFeet() ? Math.round(m * 3.28084).toLocaleString() + ' ft' : Math.round(m).toLocaleString() + ' m'); }
+  function marginM() { var v = +$('elevMargin').value; return useFeet() ? v / 3.28084 : v; }
+  function quantile(sorted, q) {
+    if (!sorted.length) return null;
+    var i = (sorted.length - 1) * q, a = Math.floor(i), b = Math.ceil(i);
+    return sorted[a] + (sorted[b] - sorted[a]) * (i - a);
+  }
+  function elevsOf(pts) {
+    var out = [];
+    pts.forEach(function (q) { var e = elevAt(q[0], q[1]); if (e !== null) out.push(e); });
+    return out.sort(function (a, b) { return a - b; });
+  }
+  // the elevation range an outline is cut to: all its sightings' elevations, widened by the margin
+  function clipRange(pts) {
+    var e = elevsOf(pts); if (e.length < Math.min(3, pts.length)) return null;
+    return [e[0] - marginM(), e[e.length - 1] + marginM()];
+  }
+  // the band highlighted on the map for one species: the chosen share of the sightings shown now
+  function bandRange(pts) {
+    var e = elevsOf(pts); if (e.length < 3) return null;
+    var q = { all: [0, 1], 80: [0.1, 0.9], 50: [0.25, 0.75] }[$('elevSpan').value] || [0.1, 0.9];
+    return [quantile(e, q[0]) - marginM(), quantile(e, q[1]) + marginM()];
+  }
+  // area of a [lat, lng] ring on the sphere, km²
+  function ringArea(r) {
+    if (r.length < 3) return 0;
+    var R = 6371.0088, s = 0, rad = Math.PI / 180;
+    for (var i = 0; i < r.length; i++) {
+      var a = r[i], b = r[(i + 1) % r.length];
+      s += (b[1] - a[1]) * rad * (2 + Math.sin(a[0] * rad) + Math.sin(b[0] * rad));
+    }
+    return Math.abs(s * R * R / 2);
+  }
+  function fmtArea(km2) {
+    if (km2 < 0.05) return '';
+    var mi2 = km2 / 2.58999;
+    return (km2 < 10 ? km2.toFixed(1) : Math.round(km2).toLocaleString()) + ' km² (' + (mi2 < 10 ? mi2.toFixed(1) : Math.round(mi2).toLocaleString()) + ' mi²)';
+  }
+
+  // ---- terrain band layer: terrain inside the sightings' elevation band, and outlines cut to it ----
+  map.createPane('band'); map.getPane('band').style.zIndex = 300; map.getPane('band').style.pointerEvents = 'none';
+  var bandBands = [], bandClips = [], bandLayer = null, bandMaskCv = null;
+  function hexRgb(h) { var n = parseInt(String(h).slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+  var BandLayer = L.GridLayer.extend({
+    createTile: function (c, done) {
+      var tile = document.createElement('canvas'); tile.width = tile.height = 256; tile._c = { x: c.x, y: c.y, z: c.z };
+      demTile(c.z, c.x, c.y).then(function (g) { tile._g = g; paintTile(tile); done(null, tile); });
+      return tile;
+    }
+  });
+  function paintTile(tile) {
+    var g = tile._g, c = tile._c, cx = tile.getContext('2d');
+    cx.clearRect(0, 0, 256, 256);
+    if (!g || (!bandBands.length && !bandClips.length)) return;
+    var img = cx.createImageData(256, 256), d = img.data, i, k;
+    // bands: terrain whose height is inside a species' band
+    bandBands.forEach(function (b) {
+      for (i = 0; i < 65536; i++) {
+        var e = g[i];
+        if (e >= b.lo && e <= b.hi) { k = i * 4; d[k] = b.rgb[0]; d[k + 1] = b.rgb[1]; d[k + 2] = b.rgb[2]; d[k + 3] = Math.max(d[k + 3], 92); }
+      }
+    });
+    // outlines cut to their elevation range: fill, with a solid edge where the cut area ends
+    if (bandClips.length) {
+      if (!bandMaskCv) bandMaskCv = document.createElement('canvas');
+      bandMaskCv.width = bandMaskCv.height = 256;
+      var mx = bandMaskCv.getContext('2d', { willReadFrequently: true }), origin = L.point(c.x * 256, c.y * 256);
+      var tb = L.bounds(origin, origin.add([256, 256]));
+      bandClips.forEach(function (cl) {
+        var pts = cl.ring.map(function (q) { return map.project(q, c.z).subtract(origin); });
+        var bb = L.bounds(pts.map(function (p) { return p.add(origin); }));
+        if (!bb.intersects(tb)) return;
+        mx.clearRect(0, 0, 256, 256); mx.beginPath();
+        pts.forEach(function (p, j) { if (j) mx.lineTo(p.x, p.y); else mx.moveTo(p.x, p.y); });
+        mx.closePath(); mx.fillStyle = '#000'; mx.fill();
+        var m = mx.getImageData(0, 0, 256, 256).data, inside = new Uint8Array(65536);
+        for (i = 0; i < 65536; i++) if (m[i * 4 + 3] > 127 && g[i] >= cl.lo && g[i] <= cl.hi) inside[i] = 1;
+        for (i = 0; i < 65536; i++) {
+          if (!inside[i]) continue;
+          var x = i & 255, y = i >> 8;
+          var edge = (x > 0 && !inside[i - 1]) || (x < 255 && !inside[i + 1]) || (y > 0 && !inside[i - 256]) || (y < 255 && !inside[i + 256]);
+          k = i * 4; d[k] = cl.rgb[0]; d[k + 1] = cl.rgb[1]; d[k + 2] = cl.rgb[2]; d[k + 3] = Math.max(d[k + 3], edge ? 235 : 70);
+        }
+      });
+    }
+    cx.putImageData(img, 0, 0);
+  }
+  var bandFrame = 0;
+  function repaintBand() {
+    if (bandFrame) return;
+    bandFrame = requestAnimationFrame(function () {
+      bandFrame = 0;
+      if (!bandLayer) return;
+      Object.keys(bandLayer._tiles || {}).forEach(function (k) { var t = bandLayer._tiles[k]; if (t && t.el && t.el._g !== undefined) paintTile(t.el); });
+    });
+  }
+  function syncBandLayer() {
+    var want = ($('elevBand').checked && mode !== 'snow') || ($('perimElev').checked && bandClips.length > 0);
+    var detail = $('elevDetail').value === 'high' ? 13 : 10;
+    if (bandLayer && (!want || bandLayer.options.maxNativeZoom !== detail)) { map.removeLayer(bandLayer); bandLayer = null; }
+    if (want && !bandLayer) bandLayer = new BandLayer({ pane: 'band', maxNativeZoom: detail, maxZoom: 22, minZoom: 2, updateWhenIdle: true, keepBuffer: 1,
+      attribution: 'Terrain: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">AWS Terrain Tiles</a>' }).addTo(map);
+    if (want) repaintBand();
+  }
+  // work out the bands and clips for the current day, then repaint
+  function syncElevation() {
+    bandBands = [];
+    if ($('elevBand').checked && mode !== 'snow') taxa.forEach(function (t) {
+      if (!t.on) return;
+      var r = bandRange(shownPoints(t));
+      if (r) bandBands.push({ lo: r[0], hi: r[1], rgb: hexRgb(t.color), t: t });
+    });
+    syncBandLayer();
+    renderElevInfo();
+    drawElevChart();
+  }
+  function renderElevInfo() {
+    var parts = bandBands.map(function (b) { return displayName(b.t) + ' ' + fmtElev(b.lo + marginM()) + '–' + fmtElev(b.hi - marginM()); });
+    $('elevInfo').textContent = $('elevBand').checked ? (parts.length ? 'Band now: ' + parts.join(' · ') : 'Band now: not enough sightings with an elevation yet.') : '';
+  }
+  function elevChanged() { syncPerims(); syncElevation(); }
+
+  // ---- chart: sightings' elevation over the timeline ----
+  var ecv = $('elevChart'), elevChartData = null;
+  // x position (a day of the timeline) for a sighting: its date, or in All years mode the same date this season
+  function chartDay(o) {
+    if (!allYears()) return o.day >= start && o.day <= end ? o.day : null;
+    var d = start + ((o.doy - doyOf(start)) % 365 + 365) % 365;
+    return d <= end ? d : null;
+  }
+  function buildElevChartData() {
+    var showObs = $('showObscured').checked, pts = [];
+    obs.forEach(function (o) {
+      if (!o.tx.on || (!showObs && o.obscured)) return;
+      var e = elevAt(o.lat, o.lon), x = chartDay(o);
+      if (e !== null && x !== null) pts.push({ x: x, e: e, c: o.tx.color });
+    });
+    var w = +$('win').value, n = end - start + 1, stats = new Array(n), byDay = {};
+    pts.forEach(function (p) { (byDay[p.x] = byDay[p.x] || []).push(p.e); });
+    for (var d = start; d <= end; d++) {
+      var es = [];
+      for (var k = d - w; k <= d + w; k++) if (byDay[k]) es = es.concat(byDay[k]);
+      if (es.length >= 3) { es.sort(function (a, b) { return a - b; }); stats[d - start] = [quantile(es, 0.1), quantile(es, 0.5), quantile(es, 0.9), es.length]; }
+    }
+    var lo = Infinity, hi = -Infinity;
+    pts.forEach(function (p) { lo = Math.min(lo, p.e); hi = Math.max(hi, p.e); });
+    elevChartData = { pts: pts, stats: stats, lo: lo, hi: hi, key: [start, end, w, pts.length, useFeet(), obsShow].join('|') };
+  }
+  function niceStep(span, n) { var s = span / n, p = Math.pow(10, Math.floor(Math.log10(s))), m = s / p; return (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p; }
+  function drawElevChart() {
+    var on = $('elevChartOn').checked && mode !== 'snow';
+    $('elevPanel').hidden = !on;
+    if (!on) return;
+    buildElevChartData();
+    var D = elevChartData, s = D.stats[cur - start];
+    $('elevNow').textContent = s ? md(cur) + ': median ' + fmtElev(s[1]) + ' · middle 80% ' + fmtElev(s[0]) + '–' + fmtElev(s[2]) + ' · ' + s[3] + ' sightings'
+      : (D.pts.length ? md(cur) + ': too few sightings with an elevation within ±' + $('win').value + ' days'
+        : elevBusy || loading ? 'Looking up elevations…' : 'No sightings with an elevation yet.');
+    var dpr = window.devicePixelRatio || 1, W = ecv.clientWidth, H = ecv.clientHeight;
+    if (!W || !H) { requestAnimationFrame(function () { if (ecv.clientWidth) drawElevChart(); }); return; }
+    ecv.width = W * dpr; ecv.height = H * dpr;
+    var g = ecv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    if (!D.pts.length) return;
+    var L0 = 44, n = end - start + 1, bw = (W - L0) / n, ft = useFeet(), u = ft ? 3.28084 : 1;
+    var lo = D.lo * u, hi = D.hi * u, pad = Math.max(50, (hi - lo) * 0.08); lo -= pad; hi += pad;
+    var Y = function (m) { return H - 14 - (m * u - lo) / (hi - lo) * (H - 20); }, X = function (d) { return L0 + (d - start + 0.5) * bw; };
+    // grid and labels
+    var step = niceStep(hi - lo, 4);
+    g.font = '10px system-ui, sans-serif'; g.fillStyle = css('--muted'); g.strokeStyle = css('--line'); g.lineWidth = 1; g.textAlign = 'right';
+    for (var v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+      var y = Y(v / u); g.beginPath(); g.moveTo(L0, y + 0.5); g.lineTo(W, y + 0.5); g.stroke();
+      g.fillText(Math.round(v).toLocaleString(), L0 - 4, y + 3);
+    }
+    g.textAlign = 'left'; g.fillText(ft ? 'ft' : 'm', 2, 10);
+    // middle-80% band and median line for the ±days window around each day (gaps where too few sightings)
+    g.fillStyle = 'rgba(120,120,120,.2)';
+    var seg = [], d, st;
+    var flush = function () {
+      if (seg.length > 1) {
+        g.beginPath();
+        seg.forEach(function (k, i) { var s2 = D.stats[k - start]; if (i) g.lineTo(X(k), Y(s2[2])); else g.moveTo(X(k), Y(s2[2])); });
+        for (var i = seg.length - 1; i >= 0; i--) { var s3 = D.stats[seg[i] - start]; g.lineTo(X(seg[i]), Y(s3[0])); }
+        g.closePath(); g.fill();
+      }
+      seg = [];
+    };
+    for (d = start; d <= end; d++) { if (D.stats[d - start]) seg.push(d); else flush(); }
+    flush();
+    // dots
+    D.pts.forEach(function (p) { g.fillStyle = p.c; g.globalAlpha = 0.55; g.beginPath(); g.arc(X(p.x), Y(p.e), 2, 0, 6.283); g.fill(); });
+    g.globalAlpha = 1;
+    g.strokeStyle = css('--fg'); g.lineWidth = 1.8; g.beginPath(); var started = false;
+    for (d = start; d <= end; d++) { st = D.stats[d - start]; if (!st) { started = false; continue; } if (!started) { g.moveTo(X(d), Y(st[1])); started = true; } else g.lineTo(X(d), Y(st[1])); }
+    g.stroke();
+    // current day
+    g.fillStyle = css('--accent'); g.fillRect(X(cur) - 1, 0, 2, H - 12);
+    g.fillStyle = css('--muted'); g.textAlign = 'center';
+    g.fillText('median and middle 80% of sightings within ±' + $('win').value + ' days', L0 + (W - L0) / 2, H - 2);
+  }
+  ecv.addEventListener('click', function (e) {
+    var r = ecv.getBoundingClientRect(), L0 = 44, n = end - start + 1;
+    var d = start + Math.floor((e.clientX - r.left - L0) / ((r.width - L0) / n));
+    if (d >= start && d <= end) { cur = d; update(); writeHash(); }
+  });
+  $('elevBtn').addEventListener('click', function () { $('elevChartOn').checked = !$('elevChartOn').checked; $('elevChartOn').dispatchEvent(new Event('change')); });
+
+  // ---- settings ----
+  var EP = prefs.elev || {};
+  if (EP.unit) $('elevUnit').value = EP.unit; else $('elevUnit').value = /^en-(US|LR|MM)$/i.test(navigator.language || '') ? 'ft' : 'm';
+  ['band', 'chart', 'follow'].forEach(function (k) { if (EP[k] != null) $({ band: 'elevBand', chart: 'elevChartOn', follow: 'perimElev' }[k]).checked = !!EP[k]; });
+  if (EP.span) $('elevSpan').value = EP.span;
+  if (EP.detail) $('elevDetail').value = EP.detail;
+  if (EP.margin != null) $('elevMargin').value = EP.margin;
+  function elevPrefs() {
+    prefs.elev = { unit: $('elevUnit').value, band: $('elevBand').checked, chart: $('elevChartOn').checked, follow: $('perimElev').checked,
+      span: $('elevSpan').value, detail: $('elevDetail').value, margin: $('elevMargin').value };
+    savePrefs();
+  }
+  function marginLabel() { $('elevMarginOut').textContent = '±' + (+$('elevMargin').value).toLocaleString() + (useFeet() ? ' ft' : ' m'); }
+  marginLabel();
+  $('elevUnit').addEventListener('change', function () {
+    // keep the same margin in the new unit
+    var v = +$('elevMargin').value, ft = useFeet();
+    $('elevMargin').max = ft ? 1500 : 500; $('elevMargin').step = ft ? 50 : 10;
+    $('elevMargin').value = Math.round((ft ? v * 3.28084 : v / 3.28084) / (ft ? 50 : 10)) * (ft ? 50 : 10);
+    marginLabel(); elevPrefs(); elevChanged();
+  });
+  if (useFeet()) { $('elevMargin').max = 1500; $('elevMargin').step = 50; if (EP.margin == null) $('elevMargin').value = 300; }
+  marginLabel();
+  ['elevBand', 'elevChartOn', 'perimElev', 'elevSpan', 'elevDetail'].forEach(function (id) {
+    $(id).addEventListener('change', function () { elevPrefs(); requestElevations(); elevChanged(); });
+  });
+  $('elevMargin').addEventListener('input', function () { marginLabel(); elevChanged(); });
+  $('elevMargin').addEventListener('change', elevPrefs);
 
   // ---------- drawing ----------
   // allYears: the loaded sightings come from every year and are matched to the timeline by day of year.
@@ -2182,7 +2590,8 @@
     $('date').textContent = dayLabel(cur);
     $('slider').value = cur - start;
     setSnowDay(cur); syncSpring(); preload(cur + 1); preload(cur + 2);
-    obsFields(); syncInatTiles(); syncPerims();
+    obsFields(); syncInatTiles(); syncPerims(); syncElevation();
+    $('elevBtn').setAttribute('aria-pressed', $('elevChartOn').checked ? 'true' : 'false');
     if (mode === 'snow') {
       $('count').textContent = 'Maps only · sightings hidden';
       updateLinks(); drawChart(); return;
