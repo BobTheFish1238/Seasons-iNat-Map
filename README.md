@@ -94,6 +94,21 @@ Open `seasons-inat-map.html` in a browser. There is no build step, server or API
     share sheet where the browser supports it (otherwise it downloads). *Import…* reads those files back,
     and any other GeoJSON with polygons, lines or points. A fixed outline with several clusters is exported
     as a MultiPolygon, or a GeometryCollection when it includes lone sightings or two-sighting lines.
+- **Elevation** (its own panel section):
+  - Each sighting's elevation is looked up once (Copernicus DEM, 90 m, via Open-Meteo, about 100 places a
+    second) and saved in your browser. It shows in the sighting's popup.
+  - *Elevation chart* (also the mountain button on the timeline): the sightings' elevations over the
+    timeline, with the median and middle 80% of the sightings within ±days of each day. Tap it to jump to a
+    day. With *All years*, every year's sightings are placed on the same season.
+  - *Elevation band on the map*: shades the terrain within the elevation range of the sightings shown
+    (middle 80%, middle 50% or all, plus a margin), in each species' colour, so you can watch the band
+    climb as the timeline plays. Terrain comes from AWS Terrain Tiles: *Standard* reads them at zoom 10
+    (~150 m, faster), *High* at zoom 13 (~19 m).
+  - *Follow the elevation band* (Perimeters): cuts each outline to the terrain within its sightings'
+    elevation range plus the margin, so a ridge or valley between two groups of sightings is left out.
+    Saved outlines keep their elevation ranges (also in exported GeoJSON as `elevRanges`).
+  - Outline areas: the live outline's area is shown under the perimeter options, and saved outlines note
+    theirs (km² and mi²).
 - **Large datasets.** Load an iNaturalist export (`.zip` or `.csv`) when you need more than 20,000
   observations of a species.
 - **Smooth zoom:** pinch and scroll zoom stop wherever you leave them, not only at whole zoom levels.
@@ -207,6 +222,10 @@ Observations are read from `https://api.inaturalist.org/v1/observations`, and sp
   export to load them.
 - **Map tiles for big views:** *iNaturalist points / grid / heatmap* use `/v1/points`, `/v1/grid` and
   `/v1/heatmap` tiles with the same filters, one tile layer per species in its colour.
+- **Elevation:** `https://api.open-meteo.com/v1/elevation` with up to 100 coordinates per request, about
+  one request a second; results saved in IndexedDB (`seasonsinatmap-elev`). If it can't be reached, the
+  page samples the terrain tiles instead. Terrain tiles: `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png`,
+  decoded in the browser (height = R×256 + G + B/256 − 32768 m).
 - **All years:** the *All years* option sends `month=` (the months the date range covers) instead of
   `d1`/`d2`; those results are saved for 24 hours.
 - **No repeat requests:** completed result sets are saved in the browser with an expiry (see
@@ -251,6 +270,7 @@ OpenStreetMap and Esri.
 ## Credits
 
 - Snow data: [NOAA National Operational Hydrologic Remote Sensing Center (NOHRSC)](https://www.nohrsc.noaa.gov/)
+- Elevation: [Copernicus DEM GLO-90](https://doi.org/10.5270/ESA-c5d3d65) via [Open-Meteo](https://open-meteo.com/), and [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen)
 - Spring Index, growing degree days, weather and green-up maps: [USA National Phenology Network](https://www.usanpn.org/data/maps) (USA-NPN)
 - Observations: [iNaturalist](https://www.inaturalist.org/) and its contributors; photos remain under
   their owners' licenses
