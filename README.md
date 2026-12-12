@@ -130,6 +130,10 @@ Open `seasons-inat-map.html` in a browser. There is no build step, server or API
     map's centre (or the fixed area's), so the chart and band compare like with like; the band on the map
     tilts to match, sitting higher in the south. The fitted trend is shown (e.g. "about 650 ft higher per
     degree further south"). It needs 20+ sightings with elevations spread over more than 1° of latitude.
+  - *Weight regions equally*: normally each sighting counts once, so a region with many sightings
+    (e.g. California) decides most of the band, the chart's median and middle 80%, and the outline cuts.
+    With this on, each degree of latitude carries the same total weight, however many sightings it has
+    (weighted quantiles). It works best together with *Adjust for latitude*.
   - *Follow the elevation band* (Perimeters): cuts each outline to the terrain at the elevations of its
     own sightings (the share set by *Band covers*, plus the margin), so a ridge or valley between two
     groups of sightings is left out. Changing *Band covers* updates the outlines straight away.
