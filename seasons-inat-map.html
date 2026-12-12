@@ -603,6 +603,8 @@
         <a href="https://github.com/BobTheFish1238/Seasons-iNat-Map" target="_blank" rel="noopener"><span>Source code on GitHub</span><span>↗</span></a>
       </div>
       <button id="share" type="button" style="width:100%;margin-top:8px">Copy link to this view</button>
+      <button id="csvOut" type="button" style="width:100%;margin-top:8px">Download sightings with elevations (.csv)</button>
+      <p class="muted" style="margin:4px 0 0">The loaded sightings with an <code>elevation_m</code> column, in iNaturalist's column names. Open it in a spreadsheet, or load it back here (<i>Need more than 20,000 observations?</i> → <i>Open export file</i>) on another device without looking the elevations up again.</p>
       <button id="clearSaved" type="button" style="width:100%;margin-top:8px">Clear saved observations</button>
     </section>
 
@@ -624,7 +626,7 @@
         <ol>
           <li>Sign in at inaturalist.org (exports need an account).</li>
           <li>Open <a id="exportLink" href="https://www.inaturalist.org/observations/export" target="_blank" rel="noopener">the export page</a> — it opens with your species and dates filled in.</li>
-          <li>Tick at least <code>id</code>, <code>observed_on</code>, <code>latitude</code>, <code>longitude</code>. Useful extras: <code>url</code>, <code>image_url</code>, <code>place_guess</code>, <code>scientific_name</code>, <code>common_name</code>, <code>user_login</code>, <code>coordinates_obscured</code>.</li>
+          <li>Tick at least <code>id</code>, <code>observed_on</code>, <code>latitude</code>, <code>longitude</code>. Also tick <code>positional_accuracy</code> if you want the accuracy filter to apply to the file (without it, the file's sightings are not filtered by accuracy). Useful extras: <code>url</code>, <code>image_url</code>, <code>place_guess</code>, <code>scientific_name</code>, <code>common_name</code>, <code>user_login</code>, <code>coordinates_obscured</code>.</li>
           <li>Download the <code>.zip</code> when ready (no need to unzip).</li>
         </ol>
         <label class="btn" for="file" style="width:100%">Open export file (.zip / .csv)</label>
@@ -680,6 +682,11 @@
 /* concaveman 1.2.1 (ISC, Vladimir Agafonkin) with rbush (MIT), quickselect (ISC), tinyqueue (ISC),
    point-in-polygon (MIT) and robust-predicates (Unlicense), bundled with esbuild. Concave outlines. */
 (()=>{var b=(a,i)=>()=>{try{return i||a((i={exports:{}}).exports,i),i.exports}catch(o){throw i=0,o}};var xt=b((ht,ut)=>{(function(a,i){typeof ht=="object"&&typeof ut<"u"?ut.exports=i():typeof define=="function"&&define.amd?define(i):(a=a||self).RBush=i()})(ht,function(){"use strict";function a(t,n,r,u,f){(function h(l,s,p,M,w){for(;M>p;){if(M-p>600){var D=M-p+1,N=s-p+1,W=Math.log(D),A=.5*Math.exp(2*W/3),O=.5*Math.sqrt(W*A*(D-A)/D)*(N-D/2<0?-1:1),Q=Math.max(p,Math.floor(s-N*A/D+O)),J=Math.min(M,Math.floor(s+(D-N)*A/D+O));h(l,s,Q,J,w)}var d=l[s],Y=p,B=M;for(i(l,p,s),w(l[M],d)>0&&i(l,p,M);Y<B;){for(i(l,Y,B),Y++,B--;w(l[Y],d)<0;)Y++;for(;w(l[B],d)>0;)B--}w(l[p],d)===0?i(l,p,B):i(l,++B,M),B<=s&&(p=B+1),s<=B&&(M=B-1)}})(t,n,r||0,u||t.length-1,f||o)}function i(t,n,r){var u=t[n];t[n]=t[r],t[r]=u}function o(t,n){return t<n?-1:t>n?1:0}var e=function(t){t===void 0&&(t=9),this._maxEntries=Math.max(4,t),this._minEntries=Math.max(2,Math.ceil(.4*this._maxEntries)),this.clear()};function m(t,n,r){if(!r)return n.indexOf(t);for(var u=0;u<n.length;u++)if(r(t,n[u]))return u;return-1}function c(t,n){v(t,0,t.children.length,n,t)}function v(t,n,r,u,f){f||(f=y(null)),f.minX=1/0,f.minY=1/0,f.maxX=-1/0,f.maxY=-1/0;for(var h=n;h<r;h++){var l=t.children[h];X(f,t.leaf?u(l):l)}return f}function X(t,n){return t.minX=Math.min(t.minX,n.minX),t.minY=Math.min(t.minY,n.minY),t.maxX=Math.max(t.maxX,n.maxX),t.maxY=Math.max(t.maxY,n.maxY),t}function x(t,n){return t.minX-n.minX}function _(t,n){return t.minY-n.minY}function I(t){return(t.maxX-t.minX)*(t.maxY-t.minY)}function E(t){return t.maxX-t.minX+(t.maxY-t.minY)}function g(t,n){return t.minX<=n.minX&&t.minY<=n.minY&&n.maxX<=t.maxX&&n.maxY<=t.maxY}function S(t,n){return n.minX<=t.maxX&&n.minY<=t.maxY&&n.maxX>=t.minX&&n.maxY>=t.minY}function y(t){return{children:t,height:1,leaf:!0,minX:1/0,minY:1/0,maxX:-1/0,maxY:-1/0}}function P(t,n,r,u,f){for(var h=[n,r];h.length;)if(!((r=h.pop())-(n=h.pop())<=u)){var l=n+Math.ceil((r-n)/u/2)*u;a(t,l,n,r,f),h.push(n,l,l,r)}}return e.prototype.all=function(){return this._all(this.data,[])},e.prototype.search=function(t){var n=this.data,r=[];if(!S(t,n))return r;for(var u=this.toBBox,f=[];n;){for(var h=0;h<n.children.length;h++){var l=n.children[h],s=n.leaf?u(l):l;S(t,s)&&(n.leaf?r.push(l):g(t,s)?this._all(l,r):f.push(l))}n=f.pop()}return r},e.prototype.collides=function(t){var n=this.data;if(!S(t,n))return!1;for(var r=[];n;){for(var u=0;u<n.children.length;u++){var f=n.children[u],h=n.leaf?this.toBBox(f):f;if(S(t,h)){if(n.leaf||g(t,h))return!0;r.push(f)}}n=r.pop()}return!1},e.prototype.load=function(t){if(!t||!t.length)return this;if(t.length<this._minEntries){for(var n=0;n<t.length;n++)this.insert(t[n]);return this}var r=this._build(t.slice(),0,t.length-1,0);if(this.data.children.length)if(this.data.height===r.height)this._splitRoot(this.data,r);else{if(this.data.height<r.height){var u=this.data;this.data=r,r=u}this._insert(r,this.data.height-r.height-1,!0)}else this.data=r;return this},e.prototype.insert=function(t){return t&&this._insert(t,this.data.height-1),this},e.prototype.clear=function(){return this.data=y([]),this},e.prototype.remove=function(t,n){if(!t)return this;for(var r,u,f,h=this.data,l=this.toBBox(t),s=[],p=[];h||s.length;){if(h||(h=s.pop(),u=s[s.length-1],r=p.pop(),f=!0),h.leaf){var M=m(t,h.children,n);if(M!==-1)return h.children.splice(M,1),s.push(h),this._condense(s),this}f||h.leaf||!g(h,l)?u?(r++,h=u.children[r],f=!1):h=null:(s.push(h),p.push(r),r=0,u=h,h=h.children[0])}return this},e.prototype.toBBox=function(t){return t},e.prototype.compareMinX=function(t,n){return t.minX-n.minX},e.prototype.compareMinY=function(t,n){return t.minY-n.minY},e.prototype.toJSON=function(){return this.data},e.prototype.fromJSON=function(t){return this.data=t,this},e.prototype._all=function(t,n){for(var r=[];t;)t.leaf?n.push.apply(n,t.children):r.push.apply(r,t.children),t=r.pop();return n},e.prototype._build=function(t,n,r,u){var f,h=r-n+1,l=this._maxEntries;if(h<=l)return c(f=y(t.slice(n,r+1)),this.toBBox),f;u||(u=Math.ceil(Math.log(h)/Math.log(l)),l=Math.ceil(h/Math.pow(l,u-1))),(f=y([])).leaf=!1,f.height=u;var s=Math.ceil(h/l),p=s*Math.ceil(Math.sqrt(l));P(t,n,r,p,this.compareMinX);for(var M=n;M<=r;M+=p){var w=Math.min(M+p-1,r);P(t,M,w,s,this.compareMinY);for(var D=M;D<=w;D+=s){var N=Math.min(D+s-1,w);f.children.push(this._build(t,D,N,u-1))}}return c(f,this.toBBox),f},e.prototype._chooseSubtree=function(t,n,r,u){for(;u.push(n),!n.leaf&&u.length-1!==r;){for(var f=1/0,h=1/0,l=void 0,s=0;s<n.children.length;s++){var p=n.children[s],M=I(p),w=(D=t,N=p,(Math.max(N.maxX,D.maxX)-Math.min(N.minX,D.minX))*(Math.max(N.maxY,D.maxY)-Math.min(N.minY,D.minY))-M);w<h?(h=w,f=M<f?M:f,l=p):w===h&&M<f&&(f=M,l=p)}n=l||n.children[0]}var D,N;return n},e.prototype._insert=function(t,n,r){var u=r?t:this.toBBox(t),f=[],h=this._chooseSubtree(u,this.data,n,f);for(h.children.push(t),X(h,u);n>=0&&f[n].children.length>this._maxEntries;)this._split(f,n),n--;this._adjustParentBBoxes(u,f,n)},e.prototype._split=function(t,n){var r=t[n],u=r.children.length,f=this._minEntries;this._chooseSplitAxis(r,f,u);var h=this._chooseSplitIndex(r,f,u),l=y(r.children.splice(h,r.children.length-h));l.height=r.height,l.leaf=r.leaf,c(r,this.toBBox),c(l,this.toBBox),n?t[n-1].children.push(l):this._splitRoot(r,l)},e.prototype._splitRoot=function(t,n){this.data=y([t,n]),this.data.height=t.height+1,this.data.leaf=!1,c(this.data,this.toBBox)},e.prototype._chooseSplitIndex=function(t,n,r){for(var u,f,h,l,s,p,M,w=1/0,D=1/0,N=n;N<=r-n;N++){var W=v(t,0,N,this.toBBox),A=v(t,N,r,this.toBBox),O=(f=W,h=A,l=void 0,s=void 0,p=void 0,M=void 0,l=Math.max(f.minX,h.minX),s=Math.max(f.minY,h.minY),p=Math.min(f.maxX,h.maxX),M=Math.min(f.maxY,h.maxY),Math.max(0,p-l)*Math.max(0,M-s)),Q=I(W)+I(A);O<w?(w=O,u=N,D=Q<D?Q:D):O===w&&Q<D&&(D=Q,u=N)}return u||r-n},e.prototype._chooseSplitAxis=function(t,n,r){var u=t.leaf?this.compareMinX:x,f=t.leaf?this.compareMinY:_;this._allDistMargin(t,n,r,u)<this._allDistMargin(t,n,r,f)&&t.children.sort(u)},e.prototype._allDistMargin=function(t,n,r,u){t.children.sort(u);for(var f=this.toBBox,h=v(t,0,n,f),l=v(t,r-n,r,f),s=E(h)+E(l),p=n;p<r-n;p++){var M=t.children[p];X(h,t.leaf?f(M):M),s+=E(h)}for(var w=r-n-1;w>=n;w--){var D=t.children[w];X(l,t.leaf?f(D):D),s+=E(l)}return s},e.prototype._adjustParentBBoxes=function(t,n,r){for(var u=r;u>=0;u--)X(n[u],t)},e.prototype._condense=function(t){for(var n=t.length-1,r=void 0;n>=0;n--)t[n].children.length===0?n>0?(r=t[n-1].children).splice(r.indexOf(t[n]),1):this.clear():c(t[n],this.toBBox)},e})});var gt=b((ft,lt)=>{(function(a,i){typeof ft=="object"&&typeof lt<"u"?lt.exports=i():typeof define=="function"&&define.amd?define(i):(a=a||self,a.TinyQueue=i())})(ft,function(){"use strict";var a=function(e,m){if(e===void 0&&(e=[]),m===void 0&&(m=i),this.data=e,this.length=this.data.length,this.compare=m,this.length>0)for(var c=(this.length>>1)-1;c>=0;c--)this._down(c)};a.prototype.push=function(e){this.data.push(e),this.length++,this._up(this.length-1)},a.prototype.pop=function(){if(this.length!==0){var e=this.data[0],m=this.data.pop();return this.length--,this.length>0&&(this.data[0]=m,this._down(0)),e}},a.prototype.peek=function(){return this.data[0]},a.prototype._up=function(e){for(var m=this,c=m.data,v=m.compare,X=c[e];e>0;){var x=e-1>>1,_=c[x];if(v(X,_)>=0)break;c[e]=_,e=x}c[e]=X},a.prototype._down=function(e){for(var m=this,c=m.data,v=m.compare,X=this.length>>1,x=c[e];e<X;){var _=(e<<1)+1,I=c[_],E=_+1;if(E<this.length&&v(c[E],I)<0&&(_=E,I=c[E]),v(I,x)>=0)break;c[e]=I,e=_}c[e]=x};function i(o,e){return o<e?-1:o>e?1:0}return a})});var Xt=b((Ut,Mt)=>{Mt.exports=function(i,o,e,m){var c=i[0],v=i[1],X=!1;e===void 0&&(e=0),m===void 0&&(m=o.length);for(var x=(m-e)/2,_=0,I=x-1;_<x;I=_++){var E=o[e+_*2+0],g=o[e+_*2+1],S=o[e+I*2+0],y=o[e+I*2+1],P=g>v!=y>v&&c<(S-E)*(v-g)/(y-g)+E;P&&(X=!X)}return X}});var _t=b((Vt,Yt)=>{Yt.exports=function(i,o,e,m){var c=i[0],v=i[1],X=!1;e===void 0&&(e=0),m===void 0&&(m=o.length);for(var x=m-e,_=0,I=x-1;_<x;I=_++){var E=o[_+e][0],g=o[_+e][1],S=o[I+e][0],y=o[I+e][1],P=g>v!=y>v&&c<(S-E)*(v-g)/(y-g)+E;P&&(X=!X)}return X}});var wt=b((Wt,rt)=>{var yt=Xt(),Bt=_t();rt.exports=function(i,o,e,m){return o.length>0&&Array.isArray(o[0])?Bt(i,o,e,m):yt(i,o,e,m)};rt.exports.nested=Bt;rt.exports.flat=yt});var St=b((et,Dt)=>{(function(a,i){typeof et=="object"&&typeof Dt<"u"?i(et):typeof define=="function"&&define.amd?define(["exports"],i):i((a=a||self).predicates={})})(et,function(a){"use strict";let o=33306690738754706e-32;function e(S,y,P,t,n){let r,u,f,h,l=y[0],s=t[0],p=0,M=0;s>l==s>-l?(r=l,l=y[++p]):(r=s,s=t[++M]);let w=0;if(p<S&&M<P)for(s>l==s>-l?(f=r-((u=l+r)-l),l=y[++p]):(f=r-((u=s+r)-s),s=t[++M]),r=u,f!==0&&(n[w++]=f);p<S&&M<P;)s>l==s>-l?(f=r-((u=r+l)-(h=u-r))+(l-h),l=y[++p]):(f=r-((u=r+s)-(h=u-r))+(s-h),s=t[++M]),r=u,f!==0&&(n[w++]=f);for(;p<S;)f=r-((u=r+l)-(h=u-r))+(l-h),l=y[++p],r=u,f!==0&&(n[w++]=f);for(;M<P;)f=r-((u=r+s)-(h=u-r))+(s-h),s=t[++M],r=u,f!==0&&(n[w++]=f);return r===0&&w!==0||(n[w++]=r),w}function m(S){return new Float64Array(S)}let c=33306690738754716e-32,v=22204460492503146e-32,X=11093356479670487e-47,x=m(4),_=m(8),I=m(12),E=m(16),g=m(4);a.orient2d=function(S,y,P,t,n,r){let u=(y-r)*(P-n),f=(S-n)*(t-r),h=u-f;if(u===0||f===0||u>0!=f>0)return h;let l=Math.abs(u+f);return Math.abs(h)>=c*l?h:-(function(s,p,M,w,D,N,W){let A,O,Q,J,d,Y,B,R,k,F,q,C,j,H,z,G,Z,K,L=s-D,T=M-D,U=p-N,V=w-N;d=(z=(R=L-(B=(Y=134217729*L)-(Y-L)))*(F=V-(k=(Y=134217729*V)-(Y-V)))-((H=L*V)-B*k-R*k-B*F))-(q=z-(Z=(R=U-(B=(Y=134217729*U)-(Y-U)))*(F=T-(k=(Y=134217729*T)-(Y-T)))-((G=U*T)-B*k-R*k-B*F))),x[0]=z-(q+d)+(d-Z),d=(j=H-((C=H+q)-(d=C-H))+(q-d))-(q=j-G),x[1]=j-(q+d)+(d-G),d=(K=C+q)-C,x[2]=C-(K-d)+(q-d),x[3]=K;let $=(function(Qt,dt){let pt=dt[0];for(let ot=1;ot<Qt;ot++)pt+=dt[ot];return pt})(4,x),nt=v*W;if($>=nt||-$>=nt||(A=s-(L+(d=s-L))+(d-D),Q=M-(T+(d=M-T))+(d-D),O=p-(U+(d=p-U))+(d-N),J=w-(V+(d=w-V))+(d-N),A===0&&O===0&&Q===0&&J===0)||(nt=X*W+o*Math.abs($),($+=L*J+V*A-(U*Q+T*O))>=nt||-$>=nt))return $;d=(z=(R=A-(B=(Y=134217729*A)-(Y-A)))*(F=V-(k=(Y=134217729*V)-(Y-V)))-((H=A*V)-B*k-R*k-B*F))-(q=z-(Z=(R=O-(B=(Y=134217729*O)-(Y-O)))*(F=T-(k=(Y=134217729*T)-(Y-T)))-((G=O*T)-B*k-R*k-B*F))),g[0]=z-(q+d)+(d-Z),d=(j=H-((C=H+q)-(d=C-H))+(q-d))-(q=j-G),g[1]=j-(q+d)+(d-G),d=(K=C+q)-C,g[2]=C-(K-d)+(q-d),g[3]=K;let At=e(4,x,4,g,_);d=(z=(R=L-(B=(Y=134217729*L)-(Y-L)))*(F=J-(k=(Y=134217729*J)-(Y-J)))-((H=L*J)-B*k-R*k-B*F))-(q=z-(Z=(R=U-(B=(Y=134217729*U)-(Y-U)))*(F=Q-(k=(Y=134217729*Q)-(Y-Q)))-((G=U*Q)-B*k-R*k-B*F))),g[0]=z-(q+d)+(d-Z),d=(j=H-((C=H+q)-(d=C-H))+(q-d))-(q=j-G),g[1]=j-(q+d)+(d-G),d=(K=C+q)-C,g[2]=C-(K-d)+(q-d),g[3]=K;let Ot=e(At,_,4,g,I);d=(z=(R=A-(B=(Y=134217729*A)-(Y-A)))*(F=J-(k=(Y=134217729*J)-(Y-J)))-((H=A*J)-B*k-R*k-B*F))-(q=z-(Z=(R=O-(B=(Y=134217729*O)-(Y-O)))*(F=Q-(k=(Y=134217729*Q)-(Y-Q)))-((G=O*Q)-B*k-R*k-B*F))),g[0]=z-(q+d)+(d-Z),d=(j=H-((C=H+q)-(d=C-H))+(q-d))-(q=j-G),g[1]=j-(q+d)+(d-G),d=(K=C+q)-C,g[2]=C-(K-d)+(q-d),g[3]=K;let Ct=e(Ot,I,4,g,E);return E[Ct-1]})(S,y,P,t,n,r,l)},a.orient2dfast=function(S,y,P,t,n,r){return(y-r)*(P-n)-(S-n)*(t-r)},Object.defineProperty(a,"__esModule",{value:!0})})});var kt=b((Zt,vt)=>{"use strict";var qt=xt(),at=gt(),Rt=wt(),Ft=St().orient2d;at.default&&(at=at.default);vt.exports=Nt;vt.exports.default=Nt;function Nt(a,i,o){i=Math.max(0,i===void 0?2:i),o=o||0;var e=Gt(a),m=new qt(16);m.toBBox=function(r){return{minX:r[0],minY:r[1],maxX:r[0],maxY:r[1]}},m.compareMinX=function(r,u){return r[0]-u[0]},m.compareMinY=function(r,u){return r[1]-u[1]},m.load(a);for(var c=[],v=0,X;v<e.length;v++){var x=e[v];m.remove(x),X=Et(x,X),c.push(X)}var _=new qt(16);for(v=0;v<c.length;v++)_.insert(st(c[v]));for(var I=i*i,E=o*o;c.length;){var g=c.shift(),S=g.p,y=g.next.p,P=ct(S,y);if(!(P<E)){var t=P/I;x=Ht(m,g.prev.p,S,y,g.next.next.p,t,_),x&&Math.min(ct(x,S),ct(x,y))<=t&&(c.push(g),c.push(Et(x,g)),m.remove(x),_.remove(g),_.insert(st(g)),_.insert(st(g.next)))}}g=X;var n=[];do n.push(g.p),g=g.next;while(g!==X);return n.push(g.p),n}function Ht(a,i,o,e,m,c,v){for(var X=new at([],Jt),x=a.data;x;){for(var _=0;_<x.children.length;_++){var I=x.children[_],E=x.leaf?mt(I,o,e):jt(o,e,I);E>c||X.push({node:I,dist:E})}for(;X.length&&!X.peek().node.children;){var g=X.pop(),S=g.node,y=mt(S,i,o),P=mt(S,e,m);if(g.dist<y&&g.dist<P&&Pt(o,S,v)&&Pt(e,S,v))return S}x=X.pop(),x&&(x=x.node)}return null}function Jt(a,i){return a.dist-i.dist}function jt(a,i,o){if(It(a,o)||It(i,o))return 0;var e=it(a[0],a[1],i[0],i[1],o.minX,o.minY,o.maxX,o.minY);if(e===0)return 0;var m=it(a[0],a[1],i[0],i[1],o.minX,o.minY,o.minX,o.maxY);if(m===0)return 0;var c=it(a[0],a[1],i[0],i[1],o.maxX,o.minY,o.maxX,o.maxY);if(c===0)return 0;var v=it(a[0],a[1],i[0],i[1],o.minX,o.maxY,o.maxX,o.maxY);return v===0?0:Math.min(e,m,c,v)}function It(a,i){return a[0]>=i.minX&&a[0]<=i.maxX&&a[1]>=i.minY&&a[1]<=i.maxY}function Pt(a,i,o){for(var e=Math.min(a[0],i[0]),m=Math.min(a[1],i[1]),c=Math.max(a[0],i[0]),v=Math.max(a[1],i[1]),X=o.search({minX:e,minY:m,maxX:c,maxY:v}),x=0;x<X.length;x++)if(zt(X[x].p,X[x].next.p,a,i))return!1;return!0}function tt(a,i,o){return Ft(a[0],a[1],i[0],i[1],o[0],o[1])}function zt(a,i,o,e){return a!==e&&i!==o&&tt(a,i,o)>0!=tt(a,i,e)>0&&tt(o,e,a)>0!=tt(o,e,i)>0}function st(a){var i=a.p,o=a.next.p;return a.minX=Math.min(i[0],o[0]),a.minY=Math.min(i[1],o[1]),a.maxX=Math.max(i[0],o[0]),a.maxY=Math.max(i[1],o[1]),a}function Gt(a){for(var i=a[0],o=a[0],e=a[0],m=a[0],c=0;c<a.length;c++){var v=a[c];v[0]<i[0]&&(i=v),v[0]>e[0]&&(e=v),v[1]<o[1]&&(o=v),v[1]>m[1]&&(m=v)}var X=[i,o,e,m],x=X.slice();for(c=0;c<a.length;c++)Rt(a[c],X)||x.push(a[c]);return Lt(x)}function Et(a,i){var o={p:a,prev:null,next:null,minX:0,minY:0,maxX:0,maxY:0};return i?(o.next=i.next,o.prev=i,i.next.prev=o,i.next=o):(o.prev=o,o.next=o),o}function ct(a,i){var o=a[0]-i[0],e=a[1]-i[1];return o*o+e*e}function mt(a,i,o){var e=i[0],m=i[1],c=o[0]-e,v=o[1]-m;if(c!==0||v!==0){var X=((a[0]-e)*c+(a[1]-m)*v)/(c*c+v*v);X>1?(e=o[0],m=o[1]):X>0&&(e+=c*X,m+=v*X)}return c=a[0]-e,v=a[1]-m,c*c+v*v}function it(a,i,o,e,m,c,v,X){var x=o-a,_=e-i,I=v-m,E=X-c,g=a-m,S=i-c,y=x*x+_*_,P=x*I+_*E,t=I*I+E*E,n=x*g+_*S,r=I*g+E*S,u=y*t-P*P,f,h,l,s,p=u,M=u;u===0?(h=0,p=1,s=r,M=t):(h=P*r-t*n,s=y*r-P*n,h<0?(h=0,s=r,M=t):h>p&&(h=p,s=r+P,M=t)),s<0?(s=0,-n<0?h=0:-n>y?h=p:(h=-n,p=y)):s>M&&(s=M,-n+P<0?h=0:-n+P>y?h=p:(h=-n+P,p=y)),f=h===0?0:h/p,l=s===0?0:s/M;var w=(1-f)*a+f*o,D=(1-f)*i+f*e,N=(1-l)*m+l*v,W=(1-l)*c+l*X,A=N-w,O=W-D;return A*A+O*O}function Kt(a,i){return a[0]===i[0]?a[1]-i[1]:a[0]-i[0]}function Lt(a){a.sort(Kt);for(var i=[],o=0;o<a.length;o++){for(;i.length>=2&&tt(i[i.length-2],i[i.length-1],a[o])<=0;)i.pop();i.push(a[o])}for(var e=[],m=a.length-1;m>=0;m--){for(;e.length>=2&&tt(e[e.length-2],e[e.length-1],a[m])<=0;)e.pop();e.push(a[m])}return e.pop(),i.pop(),i.concat(e)}});window.concaveman=kt();})();
+</script>
+<script>
+/* d3-contour 4.0.3 with d3-array 3.2.5 (both ISC, Mike Bostock), bundled with esbuild. Traces outlines cut to
+   the elevation band into polygons for export. */
+(()=>{var S=Object.defineProperty;var en=Object.getOwnPropertyDescriptor;var rn=Object.getOwnPropertyNames;var on=Object.prototype.hasOwnProperty;var $=(n,t,i)=>()=>{if(i)throw i[0];try{return n&&(t=n(n=0)),t}catch(o){throw i=[o],o}};var fn=(n,t)=>{for(var i in t)S(n,i,{get:t[i],enumerable:!0})},un=(n,t,i,o)=>{if(t&&typeof t=="object"||typeof t=="function")for(let r of rn(t))!on.call(n,r)&&r!==i&&S(n,r,{get:()=>t[r],enumerable:!(o=en(t,r))||o.enumerable});return n};var cn=n=>un(S({},"__esModule",{value:!0}),n);function V(n,t){return n==null||t==null?NaN:n<t?-1:n>t?1:n>=t?0:NaN}function ln(n,t){return n==null||t==null?NaN:t<n?-1:t>n?1:t>=n?0:NaN}function G(n){let t,i,o;n.length!==2?(t=V,i=(c,l)=>V(n(c),l),o=(c,l)=>n(c)-l):(t=n===V||n===ln?n:hn,i=n,o=n);function r(c,l,e=0,h=c.length){if(e<h){if(t(l,l)!==0)return h;do{let a=e+h>>>1;i(c[a],l)<0?e=a+1:h=a}while(e<h)}return e}function f(c,l,e=0,h=c.length){if(e<h){if(t(l,l)!==0)return h;do{let a=e+h>>>1;i(c[a],l)<=0?e=a+1:h=a}while(e<h)}return e}function u(c,l,e=0,h=c.length){let a=r(c,l,e,h-1);return a>e&&o(c[a-1],l)>-o(c[a],l)?a-1:a}return{left:r,center:u,right:f}}function hn(){return 0}function sn(n){return n===null?NaN:+n}function Y(n){return function(t,i,o=i){if(!((i=+i)>=0))throw new RangeError("invalid rx");if(!((o=+o)>=0))throw new RangeError("invalid ry");let{data:r,width:f,height:u}=t;if(!((f=Math.floor(f))>=0))throw new RangeError("invalid width");if(!((u=Math.floor(u!==void 0?u:r.length/f))>=0))throw new RangeError("invalid height");if(!f||!u||!i&&!o)return t;let c=i&&n(i),l=o&&n(o),e=r.slice();return c&&l?(F(c,e,r,f,u),F(c,r,e,f,u),F(c,e,r,f,u),O(l,r,e,f,u),O(l,e,r,f,u),O(l,r,e,f,u)):c?(F(c,r,e,f,u),F(c,e,r,f,u),F(c,r,e,f,u)):l&&(O(l,r,e,f,u),O(l,e,r,f,u),O(l,r,e,f,u)),t}}function F(n,t,i,o,r){for(let f=0,u=o*r;f<u;)n(t,i,f,f+=o,1)}function O(n,t,i,o,r){for(let f=0,u=o*r;f<o;++f)n(t,i,f,f+u,o)}function dn(n){let t=H(n);return(i,o,r,f,u)=>{r<<=2,f<<=2,u<<=2,t(i,o,r+0,f+0,u),t(i,o,r+1,f+1,u),t(i,o,r+2,f+2,u),t(i,o,r+3,f+3,u)}}function H(n){let t=Math.floor(n);if(t===n)return an(n);let i=n-t,o=2*n+1;return(r,f,u,c,l)=>{if(!((c-=l)>=u))return;let e=t*f[u],h=l*t,a=h+l;for(let d=u,g=u+h;d<g;d+=l)e+=f[Math.min(c,d)];for(let d=u,g=c;d<=g;d+=l)e+=f[Math.min(c,d+h)],r[d]=(e+i*(f[Math.max(u,d-a)]+f[Math.min(c,d+a)]))/o,e-=f[Math.max(u,d-h)]}}function an(n){let t=2*n+1;return(i,o,r,f,u)=>{if(!((f-=u)>=r))return;let c=n*o[r],l=u*n;for(let e=r,h=r+l;e<h;e+=u)c+=o[Math.min(f,e)];for(let e=r,h=f;e<=h;e+=u)c+=o[Math.min(f,e+l)],i[e]=c/t,c-=o[Math.max(r,e-l)]}}function mn(n,t){let i=0;if(t===void 0)for(let o of n)o!=null&&(o=+o)>=o&&++i;else{let o=-1;for(let r of n)(r=t(r,++o,n))!=null&&(r=+r)>=r&&++i}return i}function J(n,t){let i,o;if(t===void 0)for(let r of n)r!=null&&(i===void 0?r>=r&&(i=o=r):(i>r&&(i=r),o<r&&(o=r)));else{let r=-1;for(let f of n)(f=t(f,++r,n))!=null&&(i===void 0?f>=f&&(i=o=f):(i>f&&(i=f),o<f&&(o=f)))}return[i,o]}function L(n,t,i){let o=(t-n)/Math.max(0,i),r=Math.floor(Math.log10(o)),f=o/Math.pow(10,r),u=f>=wn?10:f>=yn?5:f>=Mn?2:1,c,l,e;return r<0?(e=Math.pow(10,-r)/u,c=Math.round(n*e),l=Math.round(t*e),c/e<n&&++c,l/e>t&&--l,e=-e):(e=Math.pow(10,r)*u,c=Math.round(n/e),l=Math.round(t/e),c*e<n&&++c,l*e>t&&--l),l<c&&.5<=i&&i<2?L(n,t,i*2):[c,l,e]}function C(n,t,i){if(t=+t,n=+n,i=+i,!(i>0))return[];if(n===t)return[n];let o=t<n,[r,f,u]=o?L(t,n,i):L(n,t,i);if(!(f>=r))return[];let c=f-r+1,l=new Array(c);if(o)if(u<0)for(let e=0;e<c;++e)l[e]=(f-e)/-u;else for(let e=0;e<c;++e)l[e]=(f-e)*u;else if(u<0)for(let e=0;e<c;++e)l[e]=(r+e)/-u;else for(let e=0;e<c;++e)l[e]=(r+e)*u;return l}function xn(n,t,i){return t=+t,n=+n,i=+i,L(n,t,i)[2]}function K(n,t,i){let o;for(;;){let r=xn(n,t,i);if(r===o||r===0||!isFinite(r))return[n,t];if(r>0){let f=Math.ceil(n/r),u=Math.floor(t/r);n=(f-(f*r>n))*r,t=(u+(u*r<t))*r}else if(r<0){let f=-r,u=Math.ceil(n*f),c=Math.floor(t*f);n=(u-(u/f>n))/f,t=(c+(c/f<t))/f}o=r}}function Q(n){return Math.max(1,Math.ceil(Math.log(mn(n))/Math.LN2)+1)}function B(n,t){let i;if(t===void 0)for(let o of n)o!=null&&(i<o||i===void 0&&o>=o)&&(i=o);else{let o=-1;for(let r of n)(r=t(r,++o,n))!=null&&(i<r||i===void 0&&r>=r)&&(i=r)}return i}function pn(n){return function(i,o=0,r=i.length){let f=r-(o=+o);for(;f;){let u=n()*f--|0,c=i[f+o];i[f+o]=i[u+o],i[u+o]=c}return i}}var W,Pn,Sn,Cn,X,Bn,gn,Dn,wn,yn,Mn,Un,Z=$(()=>{W=G(V),Pn=W.right,Sn=W.left,Cn=G(sn).center,X=Y(H),Bn=Y(dn);gn=Array.prototype,Dn=gn.slice,wn=Math.sqrt(50),yn=Math.sqrt(10),Mn=Math.sqrt(2);Un=pn(Math.random)});var nn={};fn(nn,{contourDensity:()=>Vn,contours:()=>U});function bn(n,t){return n-t}function En(n){for(var t=0,i=n.length,o=n[i-1][1]*n[0][0]-n[i-1][0]*n[0][1];++t<i;)o+=n[t-1][1]*n[t][0]-n[t-1][0]*n[t][1];return o}function Nn(n,t){for(var i=-1,o=t.length,r;++i<o;)if(r=zn(n,t[i]))return r;return 0}function zn(n,t){for(var i=t[0],o=t[1],r=-1,f=0,u=n.length,c=u-1;f<u;c=f++){var l=n[f],e=l[0],h=l[1],a=n[c],d=a[0],g=a[1];if(In(l,a,t))return 0;h>o!=g>o&&i<(d-e)*(o-h)/(g-h)+e&&(r=-r)}return r}function In(n,t,i){var o;return kn(n,t,i)&&Rn(n[o=+(n[0]===t[0])],i[o],t[o])}function kn(n,t,i){return(t[0]-n[0])*(i[1]-n[1])===(i[0]-n[0])*(t[1]-n[1])}function Rn(n,t,i){return n<=t&&t<=i||i<=t&&t<=n}function qn(){}function U(){var n=1,t=1,i=Q,o=l;function r(e){var h=i(e);if(Array.isArray(h))h=h.slice().sort(bn);else{let a=J(e,jn);for(h=C(...K(a[0],a[1],h),h);h[h.length-1]>=a[1];)h.pop();for(;h[1]<a[0];)h.shift()}return h.map(a=>f(e,a))}function f(e,h){let a=h==null?NaN:+h;if(isNaN(a))throw new Error(`invalid value: ${h}`);var d=[],g=[];return u(e,a,function(w){o(w,e,a),En(w)>0?d.push([w]):g.push(w)}),g.forEach(function(w){for(var x=0,I=d.length,M;x<I;++x)if(Nn((M=d[x])[0],w)!==-1){M.push(w);return}}),{type:"MultiPolygon",value:h,coordinates:d}}function u(e,h,a){var d=new Array,g=new Array,w,x,I,M,s,p;for(w=x=-1,M=j(e[0],h),R[M<<1].forEach(y);++w<n-1;)I=M,M=j(e[w+1],h),R[I|M<<1].forEach(y);for(R[M<<0].forEach(y);++x<t-1;){for(w=-1,M=j(e[x*n+n],h),s=j(e[x*n],h),R[M<<1|s<<2].forEach(y);++w<n-1;)I=M,M=j(e[x*n+n+w+1],h),p=s,s=j(e[x*n+w+1],h),R[I|M<<1|s<<2|p<<3].forEach(y);R[M|s<<3].forEach(y)}for(w=-1,s=e[x*n]>=h,R[s<<2].forEach(y);++w<n-1;)p=s,s=j(e[x*n+w+1],h),R[s<<2|p<<3].forEach(y);R[s<<3].forEach(y);function y(N){var E=[N[0][0]+w,N[0][1]+x],A=[N[1][0]+w,N[1][1]+x],z=c(E),k=c(A),m,b;(m=g[z])?(b=d[k])?(delete g[m.end],delete d[b.start],m===b?(m.ring.push(A),a(m.ring)):d[m.start]=g[b.end]={start:m.start,end:b.end,ring:m.ring.concat(b.ring)}):(delete g[m.end],m.ring.push(A),g[m.end=k]=m):(m=d[k])?(b=g[z])?(delete d[m.start],delete g[b.end],m===b?(m.ring.push(A),a(m.ring)):d[b.start]=g[m.end]={start:b.start,end:m.end,ring:b.ring.concat(m.ring)}):(delete d[m.start],m.ring.unshift(E),d[m.start=z]=m):d[z]=g[k]={start:z,end:k,ring:[E,A]}}}function c(e){return e[0]*2+e[1]*(n+1)*4}function l(e,h,a){e.forEach(function(d){var g=d[0],w=d[1],x=g|0,I=w|0,M=D(h[I*n+x]);g>0&&g<n&&x===g&&(d[0]=_(g,D(h[I*n+x-1]),M,a)),w>0&&w<t&&I===w&&(d[1]=_(w,D(h[(I-1)*n+x]),M,a))})}return r.contour=f,r.size=function(e){if(!arguments.length)return[n,t];var h=Math.floor(e[0]),a=Math.floor(e[1]);if(!(h>=0&&a>=0))throw new Error("invalid size");return n=h,t=a,r},r.thresholds=function(e){return arguments.length?(i=typeof e=="function"?e:Array.isArray(e)?q(v.call(e)):q(e),r):i},r.smooth=function(e){return arguments.length?(o=e?l:qn,r):o===l},r}function jn(n){return isFinite(n)?n:NaN}function j(n,t){return n==null?!1:+n>=t}function D(n){return n==null||isNaN(n=+n)?-1/0:n}function _(n,t,i,o){let r=o-t,f=i-t,u=isFinite(r)||isFinite(f)?r/f:Math.sign(r)/Math.sign(f);return isNaN(u)?n:n+u-.5}function Fn(n){return n[0]}function On(n){return n[1]}function Tn(){return 1}function Vn(){var n=Fn,t=On,i=Tn,o=960,r=500,f=20,u=2,c=f*3,l=o+c*2>>u,e=r+c*2>>u,h=q(20);function a(s){var p=new Float32Array(l*e),y=Math.pow(2,-u),N=-1;for(let P of s){var E=(n(P,++N,s)+c)*y,A=(t(P,N,s)+c)*y,z=+i(P,N,s);if(z&&E>=0&&E<l&&A>=0&&A<e){var k=Math.floor(E),m=Math.floor(A),b=E-k-.5,T=A-m-.5;p[k+m*l]+=(1-b)*(1-T)*z,p[k+1+m*l]+=b*(1-T)*z,p[k+1+(m+1)*l]+=b*T*z,p[k+(m+1)*l]+=(1-b)*T*z}}return X({data:p,width:l,height:e},f*y),p}function d(s){var p=a(s),y=h(p),N=Math.pow(2,2*u);return Array.isArray(y)||(y=C(Number.MIN_VALUE,B(p)/N,y)),U().size([l,e]).thresholds(y.map(E=>E*N))(p).map((E,A)=>(E.value=+y[A],g(E)))}d.contours=function(s){var p=a(s),y=U().size([l,e]),N=Math.pow(2,2*u),E=A=>{A=+A;var z=g(y.contour(p,A*N));return z.value=A,z};return Object.defineProperty(E,"max",{get:()=>B(p)/N}),E};function g(s){return s.coordinates.forEach(w),s}function w(s){s.forEach(x)}function x(s){s.forEach(I)}function I(s){s[0]=s[0]*Math.pow(2,u)-c,s[1]=s[1]*Math.pow(2,u)-c}function M(){return c=f*3,l=o+c*2>>u,e=r+c*2>>u,d}return d.x=function(s){return arguments.length?(n=typeof s=="function"?s:q(+s),d):n},d.y=function(s){return arguments.length?(t=typeof s=="function"?s:q(+s),d):t},d.weight=function(s){return arguments.length?(i=typeof s=="function"?s:q(+s),d):i},d.size=function(s){if(!arguments.length)return[o,r];var p=+s[0],y=+s[1];if(!(p>=0&&y>=0))throw new Error("invalid size");return o=p,r=y,M()},d.cellSize=function(s){if(!arguments.length)return 1<<u;if(!((s=+s)>=1))throw new Error("invalid cell size");return u=Math.floor(Math.log(s)/Math.LN2),M()},d.thresholds=function(s){return arguments.length?(h=typeof s=="function"?s:Array.isArray(s)?q(v.call(s)):q(s),d):h},d.bandwidth=function(s){if(!arguments.length)return Math.sqrt(f*(f+1));if(!((s=+s)>=0))throw new Error("invalid bandwidth");return f=(Math.sqrt(4*s*s+1)-1)/2,M()},d}var An,v,q,R,tn=$(()=>{Z();An=Array.prototype,v=An.slice;q=n=>()=>n;R=[[],[[[1,1.5],[.5,1]]],[[[1.5,1],[1,1.5]]],[[[1.5,1],[.5,1]]],[[[1,.5],[1.5,1]]],[[[1,1.5],[.5,1]],[[1,.5],[1.5,1]]],[[[1,.5],[1,1.5]]],[[[1,.5],[.5,1]]],[[[.5,1],[1,.5]]],[[[1,1.5],[1,.5]]],[[[.5,1],[1,.5]],[[1.5,1],[1,1.5]]],[[[1.5,1],[1,.5]]],[[[.5,1],[1.5,1]]],[[[1,1.5],[1.5,1]]],[[[.5,1],[1,1.5]]],[]]});window.d3contours=(tn(),cn(nn)).contours;})();
 </script>
 <script>
 (function () {
@@ -1562,7 +1569,7 @@
       if (!t.on) return;
       var lvl = t.file ? 1000 : (t.rankLevel || RANK_LEVEL[t.rank] || 100);
       t.rows.forEach(function (r) {
-        if (t.file && !accOk(r)) return;
+        if (t.file && !t.noAcc && !accOk(r)) return;      // files without an accuracy column are not filtered
         var b = best.get(r.id); if (!b || lvl < b.lvl) best.set(r.id, { r: r, t: t, lvl: lvl });
       });
     });
@@ -1583,7 +1590,7 @@
     return { id: o.id, day: dayNum(o.observed_on), lat: c[1], lon: c[0], uri: o.uri || ('https://www.inaturalist.org/observations/' + o.id),
       photo: p && p.url ? p.url.replace('/square.', '/small.') : '', attribution: p ? p.attribution : '',
       place: o.place_guess || '', obscured: !!o.obscured, user: o.user ? o.user.login : '',
-      sci: t.name || '', common: t.preferred_common_name || '' };
+      sci: t.name || '', common: t.preferred_common_name || '', acc: o.positional_accuracy != null ? o.positional_accuracy : null };
   }
   function plainRow(o) { var c = Object.assign({}, o); delete c.marker; delete c.tx; return c; }
 
@@ -1844,6 +1851,7 @@
       if (iId < 0 || iDate < 0 || iLat < 0 || iLon < 0) throw new Error('the file needs id, observed_on, latitude and longitude columns');
       var iUrl = ix('url'), iImg = ix('image_url'), iPlace = ix('place_guess'), iObs = ix('coordinates_obscured'),
         iSci = ix('scientific_name'), iCom = ix('common_name'), iUser = ix('user_login'), iAcc = ix('positional_accuracy');
+      var iElev = ix('elevation_m') >= 0 ? ix('elevation_m') : ix('elevation'), elevPairs = [];
       var col = function (r, i) { return i >= 0 ? (r[i] || '') : ''; };
       var rows = [], skipped = 0, lo = Infinity, hi = -Infinity;
       table.forEach(function (r) {
@@ -1853,15 +1861,23 @@
         rows.push({ id: +r[iId] || r[iId], day: day, lat: lat, lon: lon, uri: col(r, iUrl) || ('https://www.inaturalist.org/observations/' + r[iId]),
           photo: col(r, iImg), place: col(r, iPlace), obscured: /^true$/i.test(col(r, iObs)),
           sci: col(r, iSci), common: col(r, iCom), user: col(r, iUser), acc: col(r, iAcc) === '' ? null : +col(r, iAcc) });
+        // elevations saved in a file from this page: no lookups needed for these places
+        var ev = parseFloat(col(r, iElev));
+        if (iElev >= 0 && isFinite(ev)) { var ek = ekey(lat, lon); if (!elevCache.has(ek)) { elevCache.set(ek, Math.round(ev)); elevPairs.push([ek, Math.round(ev)]); } }
       });
       if (!rows.length) throw new Error('no rows with a date and coordinates');
       // the export becomes its own entry in the species list, with its own colour
       var t = makeTaxon({ common: file.name.replace(/\.(zip|csv)$/i, ''), file: true });
-      t.rows = rows; t.loadedFor = 'file'; taxa.push(t);
+      t.rows = rows; t.loadedFor = 'file'; t.noAcc = iAcc < 0; taxa.push(t);
+      if (elevPairs.length) elevSave(elevPairs);
+      var notes = [];
+      if (iAcc < 0 && $('acc').value !== 'any') notes.push('it has no positional_accuracy column, so the accuracy filter is not applied to it');
+      if (elevPairs.length) notes.push(elevPairs.length.toLocaleString() + ' elevations were read from it');
       $('d1').value = dayStr(lo); $('d2').value = dayStr(hi); cur = lo;
       if (mode === 'snow') setMode('both');
       loadAll();      // other species reload (or come from their saved copies) for the file's dates
-      if (skipped) setTimeout(function () { setStatus(skipped + ' rows in ' + file.name + ' had no date or location and were skipped.'); }, 50);
+      if (skipped) notes.push(skipped + ' rows had no date or location and were skipped');
+      if (notes.length) setTimeout(function () { setStatus(file.name + ': ' + notes.join('; ') + '.'); }, 50);
     } catch (e) { setStatus('Could not read file: ' + e.message, 'err'); }
   }
   $('file').addEventListener('change', function () { if (this.files[0]) loadFile(this.files[0]); this.value = ''; });
@@ -2253,30 +2269,116 @@
   });
 
   // GeoJSON: outlines as Polygon/LineString, live outlines as MultiPoint with a date per point
-  function toGeoJSON(list) {
-    var ll = function (q) { return [q[1], q[0]]; };
-    return { type: 'FeatureCollection', features: list.map(function (p) {
+  // An outline cut to the elevation band as real polygons: read the terrain under it on a grid (the same
+  // tiles and settings the map draws), mark the cells inside the outline and within the elevation range,
+  // trace their edges (marching squares, d3-contour) and simplify. Returns GeoJSON polygon coordinates.
+  async function cutPolygons(ring, lo, hi) {
+    if (!window.d3contours || ring.length < 3) return null;
+    var b = L.latLngBounds(ring), z = $('elevDetail').value === 'high' ? 13 : 11, o, e2;
+    for (; z > 4; z--) { o = map.project(b.getNorthWest(), z); e2 = map.project(b.getSouthEast(), z); if (e2.x - o.x <= 1600 && e2.y - o.y <= 1600) break; }
+    var origin = map.project(b.getNorthWest(), z).floor().subtract([2, 2]), far = map.project(b.getSouthEast(), z).ceil().add([2, 2]);
+    var W = far.x - origin.x, H = far.y - origin.y, elev = new Float32Array(W * H).fill(NaN), jobs = [];
+    for (var ty = Math.floor(origin.y / 256); ty <= Math.floor((far.y - 1) / 256); ty++)
+      for (var tx = Math.floor(origin.x / 256); tx <= Math.floor((far.x - 1) / 256); tx++) jobs.push([tx, ty]);
+    var tiles = await Promise.all(jobs.map(function (t) { return demTile(z, t[0], t[1]).then(function (g) { return { x: t[0], y: t[1], g: g }; }); }));
+    tiles.forEach(function (t) {
+      if (!t.g) return;
+      for (var r = 0; r < 256; r++) {
+        var gy = t.y * 256 + r - origin.y; if (gy < 0 || gy >= H) continue;
+        for (var c = 0; c < 256; c++) { var gx = t.x * 256 + c - origin.x; if (gx >= 0 && gx < W) elev[gy * W + gx] = t.g[r * 256 + c]; }
+      }
+    });
+    var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var cx = cv.getContext('2d', { willReadFrequently: true }); cx.beginPath();
+    ring.forEach(function (q, k) { var p = map.project(q, z).subtract(origin); if (k) cx.lineTo(p.x, p.y); else cx.moveTo(p.x, p.y); });
+    cx.closePath(); cx.fillStyle = '#000'; cx.fill();
+    var m = cx.getImageData(0, 0, W, H).data, v = new Float64Array(W * H), ref = latTrend ? latRef() : 0, any = false;
+    for (var y = 0; y < H; y++) {
+      var off = latTrend ? latTrend.b * (map.unproject([0, origin.y + y + 0.5], z).lat - ref) : 0;
+      for (var x = 0; x < W; x++) {
+        var i = y * W + x, ea = elev[i] - off;
+        if (m[i * 4 + 3] > 127 && ea >= lo && ea <= hi) { v[i] = 1; any = true; }
+      }
+    }
+    if (!any) return [];
+    var polys = window.d3contours().size([W, H]).thresholds([0.5])(v)[0].coordinates;
+    // simplify each ring (Douglas–Peucker, ~0.7 px) and turn grid positions back into longitude/latitude
+    function simplify(pts, tol) {
+      if (pts.length < 5) return pts;
+      var keep = new Uint8Array(pts.length), stack = [[0, pts.length - 1]]; keep[0] = keep[pts.length - 1] = 1;
+      while (stack.length) {
+        var s2 = stack.pop(), a = pts[s2[0]], c2 = pts[s2[1]], best = 0, bi = -1;
+        for (var k = s2[0] + 1; k < s2[1]; k++) {
+          var p = pts[k], dx = c2[0] - a[0], dy = c2[1] - a[1], len = Math.hypot(dx, dy) || 1;
+          var d = Math.abs(dy * p[0] - dx * p[1] + c2[0] * a[1] - c2[1] * a[0]) / len;
+          if (d > best) { best = d; bi = k; }
+        }
+        if (best > tol) { keep[bi] = 1; stack.push([s2[0], bi], [bi, s2[1]]); }
+      }
+      return pts.filter(function (p, k) { return keep[k]; });
+    }
+    var toLL = function (p) { var ll = map.unproject([origin.x + p[0], origin.y + p[1]], z); return [+ll.lng.toFixed(6), +ll.lat.toFixed(6)]; };
+    // a closed ring starts and ends on the same point: simplify the two halves either side of its farthest point
+    var simplifyRing = function (r) {
+      var o0 = r[0], far = 0, fd = -1;
+      for (var k = 1; k < r.length - 1; k++) { var dd = (r[k][0] - o0[0]) * (r[k][0] - o0[0]) + (r[k][1] - o0[1]) * (r[k][1] - o0[1]); if (dd > fd) { fd = dd; far = k; } }
+      if (far < 1) return r;
+      return simplify(r.slice(0, far + 1), 0.7).concat(simplify(r.slice(far), 0.7).slice(1));
+    };
+    return polys.map(function (poly) {
+      return poly.map(function (r) { var sr = simplifyRing(r).map(toLL); if (sr.length && (sr[0][0] !== sr[sr.length - 1][0] || sr[0][1] !== sr[sr.length - 1][1])) sr.push(sr[0]); return sr; })
+        .filter(function (r) { return r.length >= 4; });
+    }).filter(function (poly) { return poly.length; });
+  }
+  // GeoJSON: outlines as Polygon/LineString (cut ones as the traced polygons, with the uncut outline kept in
+  // properties.uncutOutline so this page can restore it), live outlines as MultiPoint with a date per point
+  async function toGeoJSON(list) {
+    var ll = function (q) { return [q[1], q[0]]; }, feats = [];
+    for (var n = 0; n < list.length; n++) {
+      var p = list[n];
       var props = { name: p.name, color: p.color, taxon: p.taxon || '', kind: p.kind === 'live' ? 'live' : 'outline', note: p.note || '',
         elevRanges: p.elev || undefined, areaKm2: p.area ? Math.round(p.area * 10) / 10 : undefined, cutToElevationBand: !!p.cut,
         created: new Date(p.created || Date.now()).toISOString(), source: 'Seasons iNat Map' };
       if (p.kind === 'live') {
         props.dates = p.pts.map(function (q) { return dayStr(q[2]); }); props.allYears = !!p.doy;
-        return { type: 'Feature', properties: props, geometry: { type: 'MultiPoint', coordinates: p.pts.map(ll) } };
+        feats.push({ type: 'Feature', properties: props, geometry: { type: 'MultiPoint', coordinates: p.pts.map(ll) } });
+        continue;
       }
       var geoms = p.rings.map(function (r) {
         if (r.length >= 3) { var c = r.map(ll); c.push(c[0]); return { type: 'Polygon', coordinates: [c] }; }
         return r.length === 2 ? { type: 'LineString', coordinates: r.map(ll) } : { type: 'Point', coordinates: ll(r[0]) };
       });
-      var allPoly = geoms.every(function (g) { return g.type === 'Polygon'; }), geom;
-      if (geoms.length === 1) geom = geoms[0];
-      else if (allPoly) geom = { type: 'MultiPolygon', coordinates: geoms.map(function (g) { return g.coordinates; }) };
-      else geom = { type: 'GeometryCollection', geometries: geoms };
-      return { type: 'Feature', properties: props, geometry: geom };
-    }) };
+      var plain = function (gs) {
+        if (gs.length === 1) return gs[0];
+        if (gs.every(function (g) { return g.type === 'Polygon'; })) return { type: 'MultiPolygon', coordinates: gs.map(function (g) { return g.coordinates; }) };
+        return { type: 'GeometryCollection', geometries: gs };
+      };
+      var geom = plain(geoms);
+      if (p.cut) {
+        // replace each outline that has an elevation range by its cut shape
+        var cutGeoms = [], cutOk = false, cut2 = { lo: [], hi: [] };
+        for (var k = 0; k < p.rings.length; k++) {
+          var e = customRange() || (p.elev && p.elev[k] ? [p.elev[k][0] - marginM(), p.elev[k][1] + marginM()] : null), polys = null;
+          if (e && p.rings[k].length >= 3) { try { polys = await cutPolygons(p.rings[k], e[0], e[1]); } catch (err) { polys = null; } }
+          if (polys) { cutOk = true; polys.forEach(function (pg) { cutGeoms.push({ type: 'Polygon', coordinates: pg }); }); cut2.lo.push(e[0]); cut2.hi.push(e[1]); }
+          else cutGeoms.push(geoms[k]);
+        }
+        if (cutOk) {
+          props.uncutOutline = p.rings.map(function (r) { return r.map(ll); });
+          props.cutRangeM = [Math.round(Math.min.apply(null, cut2.lo)), Math.round(Math.max.apply(null, cut2.hi))];
+          props.cutAreaKm2 = Math.round(cutGeoms.reduce(function (a, g) {
+            return a + (g.type === 'Polygon' ? g.coordinates.reduce(function (s3, r, i3) { var ar = ringArea(r.map(function (c) { return [c[1], c[0]]; })); return i3 ? s3 - ar : s3 + ar; }, 0) : 0);
+          }, 0) * 10) / 10;
+          geom = cutGeoms.length ? plain(cutGeoms) : { type: 'GeometryCollection', geometries: [] };
+        }
+      }
+      feats.push({ type: 'Feature', properties: props, geometry: geom });
+    }
+    return { type: 'FeatureCollection', features: feats };
   }
-  function fileFor(list) {
+  async function fileFor(list) {
     var base = list.length === 1 ? list[0].name.replace(/[^\w\- ]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) : 'perimeters ' + dayStr(todayNum());
-    return new File([JSON.stringify(toGeoJSON(list))], (base || 'perimeter') + '.geojson', { type: 'application/geo+json' });
+    return new File([JSON.stringify(await toGeoJSON(list))], (base || 'perimeter') + '.geojson', { type: 'application/geo+json' });
   }
   function download(file) {
     var a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name;
@@ -2284,14 +2386,43 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
   }
   // the phone's share sheet where the browser can share files; otherwise a download
-  function sharePerims(list, share) {
-    var file = fileFor(list);
+  async function sharePerims(list, share) {
+    if (list.some(function (p) { return p.cut; })) setStatus('Preparing the file — tracing the outlines cut to the elevation band…', 'busy');
+    var file;
+    try { file = await fileFor(list); } catch (e) { setStatus('Could not prepare the file: ' + e.message, 'err'); return; }
+    var done = function () { download(file); setStatus('Downloaded ' + file.name + '. Open it in Seasons iNat Map with Perimeters → Import, or in any GIS app.'); };
     if (share && navigator.canShare && navigator.canShare({ files: [file] })) {
       navigator.share({ files: [file], title: file.name, text: 'Perimeter from Seasons iNat Map — open it there with Perimeters → Import.' })
-        .catch(function (e) { if (e && e.name !== 'AbortError') download(file); });
-    } else { download(file); setStatus('Downloaded ' + file.name + '. Open it in Seasons iNat Map with Perimeters → Import.'); }
+        .then(function () { setStatus('Shared ' + file.name + '.'); })
+        .catch(function (e) { if (e && e.name !== 'AbortError') done(); });      // e.g. the tracing took too long to count as a tap
+    } else done();
   }
   $('perimExport').addEventListener('click', function () { if (perims.length) sharePerims(perims, false); });
+  // loaded sightings as CSV with elevations (iNaturalist's column names, so this page reads it back)
+  $('csvOut').addEventListener('click', async function () {
+    var rows = []; taxa.forEach(function (t) { (t.rows || []).forEach(function (r) { rows.push(r); }); });
+    if (!rows.length) { setStatus('Load some sightings first.', 'err'); return; }
+    await elevDb();
+    var missing = rows.filter(function (r) { return !elevCache.has(ekey(r.lat, r.lon)); });
+    if (missing.length) {
+      setStatus('Looking up ' + missing.length.toLocaleString() + ' elevations first…', 'busy');
+      missing.forEach(function (r) { var k = ekey(r.lat, r.lon); if (!elevQueued.has(k)) { elevQueued.add(k); elevQueue.push([+r.lat, +r.lon, k]); } });
+      if (!elevBusy) elevPump();
+      while (elevBusy || elevQueue.length) await new Promise(function (res) { setTimeout(res, 400); });
+    }
+    var cols = ['id', 'observed_on', 'latitude', 'longitude', 'positional_accuracy', 'coordinates_obscured', 'scientific_name', 'common_name',
+      'user_login', 'place_guess', 'url', 'image_url', 'elevation_m'];
+    var q = function (v) { v = v == null ? '' : String(v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var lines = [cols.join(',')], seen = {};
+    rows.forEach(function (r) {
+      if (seen[r.id]) return; seen[r.id] = 1;
+      var e = elevAt(r.lat, r.lon);
+      lines.push([r.id, dayStr(r.day), r.lat, r.lon, r.acc, r.obscured ? 'true' : 'false', r.sci, r.common, r.user, r.place, r.uri, r.photo, e].map(q).join(','));
+    });
+    var file = new File([lines.join('\n') + '\n'], 'sightings with elevations ' + dayStr(todayNum()) + '.csv', { type: 'text/csv' });
+    download(file);
+    setStatus('Downloaded ' + (lines.length - 1).toLocaleString() + ' sightings with elevations.');
+  });
   $('perimShare').addEventListener('click', function () { if (perims.length) sharePerims(perims, true); });
 
   // import: our own files, or any GeoJSON with polygons, lines or points (shown as fixed outlines)
@@ -2301,7 +2432,7 @@
     var la = function (c) { return [+c[1], +c[0]]; };
     (feats || []).forEach(function (f, i) {
       var g = f && f.geometry, pr = (f && f.properties) || {};
-      if (!g || (!g.coordinates && !g.geometries)) return;
+      if (!g || (!g.coordinates && !g.geometries && !pr.uncutOutline)) return;
       var name = String(pr.name || pr.title || (fname.replace(/\.[^.]+$/, '') + (feats.length > 1 ? ' ' + (i + 1) : ''))).slice(0, 120);
       var color = /^#[0-9a-f]{6}$/i.test(pr.color || '') ? pr.color : palette[out.length % palette.length];
       var base = { name: name, color: color, taxon: pr.taxon || '', created: Date.parse(pr.created) || Date.now(), cut: !!pr.cutToElevationBand };
@@ -2312,6 +2443,7 @@
         return;
       }
       var rings = [];
+      if (Array.isArray(pr.uncutOutline) && pr.uncutOutline.length) g = { type: 'MultiLineString', coordinates: pr.uncutOutline };
       (g.type === 'GeometryCollection' ? g.geometries || [] : [g]).forEach(function (h) {
         if (!h || !h.coordinates) return;
         if (h.type === 'Polygon') rings.push(h.coordinates[0]);
