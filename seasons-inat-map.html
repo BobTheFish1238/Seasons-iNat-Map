@@ -587,6 +587,8 @@
         <div class="opt"><label class="check"><input id="elevLatAdj" type="checkbox"> Adjust for latitude</label><button class="qbtn" type="button" data-h="hElevLat" aria-expanded="false" aria-label="What is this?">?</button></div>
         <p class="hint" id="hElevLat" hidden>Further south, the same stage of the season happens higher up. This fits that trend from the loaded sightings (allowing for the date) and compares every sighting as if it were at the latitude of the map's centre (or the fixed area's). The band on the map tilts to match.</p>
         <p class="muted" id="elevLatInfo" style="margin:0 0 8px"></p>
+        <div class="opt"><label class="check"><input id="elevWeight" type="checkbox"> Weight regions equally</label><button class="qbtn" type="button" data-h="hElevWeight" aria-expanded="false" aria-label="What is this?">?</button></div>
+        <p class="hint" id="hElevWeight" hidden>Normally every sighting counts once, so a region with many sightings (e.g. California) decides most of the band and the chart. With this on, each degree of latitude counts the same, however many sightings it has. Works best with <i>Adjust for latitude</i>.</p>
         <div class="field" id="elevMarginField"><span>Margin above and below</span>
           <div class="rangeRow"><input id="elevMargin" type="range" min="0" max="500" step="10" value="0" aria-label="Elevation margin"><output id="elevMarginOut" style="width:5.2em">±0 m</output></div></div>
         <label class="field"><span>Terrain detail</span>
@@ -2616,8 +2618,33 @@
   function marginM() { var v = +$('elevMargin').value; return useFeet() ? v / 3.28084 : v; }
   function quantile(sorted, q) {
     if (!sorted.length) return null;
+    if (sorted.w) return wQuantile(sorted, sorted.w, q);
     var i = (sorted.length - 1) * q, a = Math.floor(i), b = Math.ceil(i);
     return sorted[a] + (sorted[b] - sorted[a]) * (i - a);
+  }
+  // quantile with weights: each value sits at the middle of its share of the total weight
+  function wQuantile(v, w, q) {
+    var n = v.length, tot = 0, k;
+    if (q <= 0) return v[0]; if (q >= 1) return v[n - 1];
+    for (k = 0; k < n; k++) tot += w[k];
+    var c = 0, prev = null;
+    for (k = 0; k < n; k++) {
+      var mid = (c + w[k] / 2) / tot; c += w[k];
+      if (mid >= q) return prev == null ? v[k] : v[k - 1] + (v[k] - v[k - 1]) * (q - prev) / (mid - prev || 1);
+      prev = mid;
+    }
+    return v[n - 1];
+  }
+  // sorted elevations from [elevation, latitude] pairs; with "Weight regions equally" each 1° of latitude
+  // carries the same total weight (the weights ride along as .w)
+  function sortedElevs(pairs) {
+    pairs.sort(function (a, b) { return a[0] - b[0]; });
+    var out = pairs.map(function (p) { return p[0]; });
+    if ($('elevWeight').checked && pairs.length) {
+      var cnt = {}; pairs.forEach(function (p) { var k = Math.floor(p[1]); cnt[k] = (cnt[k] || 0) + 1; });
+      if (Object.keys(cnt).length > 1) out.w = pairs.map(function (p) { return 1 / cnt[Math.floor(p[1])]; });
+    }
+    return out;
   }
   // ---- one area (the map view, or a fixed box) ----
   var elevBox = null, elevBoxRect = null;
@@ -2666,8 +2693,8 @@
   }
   function elevsOf(pts) {
     var out = [];
-    pts.forEach(function (q) { var e = elevAt(q[0], q[1]); if (e !== null) out.push(adjE(e, q[0])); });
-    return out.sort(function (a, b) { return a - b; });
+    pts.forEach(function (q) { var e = elevAt(q[0], q[1]); if (e !== null) out.push([adjE(e, q[0]), q[0]]); });
+    return sortedElevs(out);
   }
   // a custom band set by hand (metres), or null
   function customRange() {
@@ -2810,7 +2837,7 @@
     var span = $('elevSpan').value === 'all' ? 'all' : 'middle ' + Math.round((spanQ()[1] - spanQ()[0]) * 100) + '%';
     var from = $('elevUse').value === 'day' ? 'within ±' + $('win').value + ' days of ' + md(cur) : obsShow === 'all' ? 'on the map, all dates (Always on)' : 'on the map';
     var area = $('elevInView').checked ? ($('elevArea').value === 'fixed' ? ', in the fixed area' : ', in the map view') : '';
-    var lat = latTrend ? ', as if at ' + latRef().toFixed(1) + '°' : '';
+    var lat = (latTrend ? ', as if at ' + latRef().toFixed(1) + '°' : '') + ($('elevWeight').checked ? ', regions weighted equally' : '');
     var mg = marginM() > 0 ? ' (±' + fmtElev(marginM()) + ' margin included)' : '';
     var parts = bandBands.map(function (b) {
       if (b.custom) return 'custom ' + fmtElev(b.lo) + '–' + fmtElev(b.hi) + lat;
@@ -2834,18 +2861,18 @@
     obs.forEach(function (o) {
       if (!o.tx.on || (!showObs && o.obscured) || (vb && !vb.contains([o.lat, o.lon]))) return;
       var e = elevAt(o.lat, o.lon), x = chartDay(o);
-      if (e !== null && x !== null) pts.push({ x: x, e: adjE(e, o.lat), c: o.tx.color });
+      if (e !== null && x !== null) pts.push({ x: x, e: adjE(e, o.lat), l: o.lat, c: o.tx.color });
     });
     var w = +$('win').value, n = end - start + 1, stats = new Array(n), byDay = {};
-    pts.forEach(function (p) { (byDay[p.x] = byDay[p.x] || []).push(p.e); });
+    pts.forEach(function (p) { (byDay[p.x] = byDay[p.x] || []).push([p.e, p.l]); });
     for (var d = start; d <= end; d++) {
       var es = [];
       for (var k = d - w; k <= d + w; k++) if (byDay[k]) es = es.concat(byDay[k]);
-      if (es.length >= 3) { es.sort(function (a, b) { return a - b; }); stats[d - start] = [quantile(es, 0.1), quantile(es, 0.5), quantile(es, 0.9), es.length]; }
+      if (es.length >= 3) { es = sortedElevs(es); stats[d - start] = [quantile(es, 0.1), quantile(es, 0.5), quantile(es, 0.9), es.length]; }
     }
     var lo = Infinity, hi = -Infinity;
     pts.forEach(function (p) { lo = Math.min(lo, p.e); hi = Math.max(hi, p.e); });
-    elevChartData = { pts: pts, stats: stats, lo: lo, hi: hi, key: [start, end, w, pts.length, useFeet(), obsShow].join('|') };
+    elevChartData = { pts: pts, stats: stats, lo: lo, hi: hi, key: [start, end, w, pts.length, useFeet(), obsShow, $('elevWeight').checked].join('|') };
   }
   function niceStep(span, n) { var s = span / n, p = Math.pow(10, Math.floor(Math.log10(s))), m = s / p; return (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p; }
   function drawElevChart() {
@@ -2936,6 +2963,7 @@
   if (EP.margin0 != null) $('elevMargin').value = EP.margin0;       // new key: the margin now starts at 0
   $('elevInView').checked = !!EP.inView;
   $('elevLatAdj').checked = !!EP.lat;
+  $('elevWeight').checked = !!EP.weight;
   if (EP.use === 'shown') $('elevUse').value = 'shown';
   $('perimSaveCut').checked = EP.saveCut != null ? !!EP.saveCut : $('perimElev').checked;
   $('perimSaveCut').addEventListener('change', function () { elevPrefs(); if (this.checked) requestElevations(); });
@@ -2949,7 +2977,7 @@
   function elevPrefs() {
     prefs.elev = { unit: $('elevUnit').value, band: $('elevBand').checked, chart: $('elevChartOn').checked, follow: $('perimElev').checked,
       span: $('elevSpan').value, pct: spanPct(), detail: $('elevDetail').value, margin0: $('elevMargin').value, inView: $('elevInView').checked,
-      lat: $('elevLatAdj').checked, area: $('elevArea').value, box: elevBox, use: $('elevUse').value, saveCut: $('perimSaveCut').checked };
+      lat: $('elevLatAdj').checked, weight: $('elevWeight').checked, area: $('elevArea').value, box: elevBox, use: $('elevUse').value, saveCut: $('perimSaveCut').checked };
     var cr = customRange(); if (cr) { prefs.elev.lo = Math.round(cr[0]); prefs.elev.hi = Math.round(cr[1]); }
     else if (EP.lo != null) { prefs.elev.lo = EP.lo; prefs.elev.hi = EP.hi; }
     savePrefs();
@@ -2975,7 +3003,7 @@
     setElevBox(map.getBounds()); $('elevArea').value = 'fixed'; elevPrefs(); elevChanged();
     setStatus('The elevation band and chart now use the sightings in this view.');
   });
-  ['elevBand', 'elevChartOn', 'perimElev', 'elevSpan', 'elevDetail', 'elevInView', 'elevArea', 'elevLatAdj', 'elevUse'].forEach(function (id) {
+  ['elevBand', 'elevChartOn', 'perimElev', 'elevSpan', 'elevDetail', 'elevInView', 'elevArea', 'elevLatAdj', 'elevWeight', 'elevUse'].forEach(function (id) {
     $(id).addEventListener('change', function () { elevPrefs(); requestElevations(); elevChanged(); });
   });
   // choosing "Custom range…" starts from the band shown now (or 1,000–2,000 m) so there is something to edit
