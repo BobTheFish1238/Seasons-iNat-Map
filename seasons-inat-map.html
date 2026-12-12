@@ -333,13 +333,13 @@
       <label class="check"><input id="perimOn" type="checkbox"> Outline the sightings on the map</label>
       <p class="muted" style="margin:2px 0 8px">Joins the outermost sightings of each species, so you see the general area. It follows the slider; with <i>Always on</i> it outlines every sighting.</p>
       <div class="field"><span>Join sightings up to</span>
-        <div class="rangeRow"><input id="perimKm" type="range" min="0" max="14" value="14" aria-label="Largest distance between sightings in one outline"><output id="perimKmOut">No limit</output></div></div>
+        <div class="rangeRow"><input id="perimKm" type="range" min="0" max="30" value="19" aria-label="Largest distance between sightings in one outline"><output id="perimKmOut">50 km</output></div></div>
       <p class="muted" style="margin:-4px 0 8px">Sightings further apart than this get separate outlines, one per cluster. A lone sighting shows as a small circle.</p>
       <div class="field"><span>Outline shape</span>
         <div class="rangeRow"><input id="perimShape" type="range" min="0" max="4" value="2" aria-label="Outline shape, from convex to tight"><output id="perimShapeOut" style="width:5.2em">Medium</output></div></div>
       <p class="muted" style="margin:-4px 0 8px"><i>Convex</i> stretches straight lines across gaps; tighter shapes bend inwards to follow the sightings, so a curving band of sightings gets a curving outline.</p>
       <div class="field"><span>Ignore small clusters</span>
-        <div class="rangeRow"><input id="perimMin" type="range" min="1" max="20" value="1" aria-label="Smallest cluster to outline, in sightings"><output id="perimMinOut" style="width:5.2em">Keep all</output></div></div>
+        <div class="rangeRow"><input id="perimMin" type="range" min="1" max="20" value="5" aria-label="Smallest cluster to outline, in sightings"><output id="perimMinOut" style="width:5.2em">5+ sightings</output></div></div>
       <p class="muted" style="margin:-4px 0 8px">Leaves out clusters with fewer sightings than this, so a few stray records don't add circles or stretch an outline. Use it with <i>Join sightings up to</i>.</p>
       <label class="check"><input id="perimElev" type="checkbox"> Follow the elevation band</label>
       <p class="muted" style="margin:2px 0 8px">Cuts each outline to the terrain within its sightings' elevation range (plus the margin under <i>Elevation</i>), so a ridge or valley between sightings is left out. Shown as a shaded area with a solid edge.</p>
@@ -370,6 +370,7 @@
             <option value="80" selected>Middle 80% of sightings</option>
             <option value="50">Middle 50%</option>
             <option value="all">All sightings</option>
+            <option value="custom">Custom range…</option>
           </select></label>
         <label class="field"><span>Terrain detail</span>
           <select id="elevDetail">
@@ -377,7 +378,13 @@
             <option value="high">High (sharper)</option>
           </select></label>
       </div>
-      <div class="field"><span>Margin above and below</span>
+      <div class="grid2" id="elevCustom" hidden>
+        <label class="field"><span id="elevLoLbl">From</span><input id="elevLo" type="number" inputmode="numeric" step="100" aria-label="Lowest elevation"></label>
+        <label class="field"><span id="elevHiLbl">To</span><input id="elevHi" type="number" inputmode="numeric" step="100" aria-label="Highest elevation"></label>
+      </div>
+      <label class="check"><input id="elevInView" type="checkbox"> Only sightings in the map view</label>
+      <p class="muted" style="margin:2px 0 8px">Works out the band and the chart from the sightings you can see on the map, so you can zoom in on one mountain range.</p>
+      <div class="field" id="elevMarginField"><span>Margin above and below</span>
         <div class="rangeRow"><input id="elevMargin" type="range" min="0" max="500" step="10" value="100" aria-label="Elevation margin"><output id="elevMarginOut" style="width:5.2em">±100 m</output></div></div>
       <label class="field"><span>Units</span>
         <select id="elevUnit"><option value="ft">Feet</option><option value="m">Metres</option></select></label>
@@ -649,7 +656,7 @@
   function savePrefs() {
     prefs = { win: $('win').value, size: $('dotSize').value, op: $('snowOp').value, base: $('basemap').value,
       spring: $('spring').value, plant: $('plant').value, ssrc: $('ssrc').value, sop: $('springOp').value,
-      years: $('years').value, obsShow: obsShow, drawAs: $('drawAs').value, perimOn: $('perimOn').checked, perimKm: $('perimKm').value, perimShape: $('perimShape').value, perimMin: $('perimMin').value,
+      years: $('years').value, obsShow: obsShow, drawAs: $('drawAs').value, perimOn: $('perimOn').checked, perimKmV: perimKm() === Infinity ? 'none' : perimKm(), perimShape: $('perimShape').value, perimMinV: $('perimMin').value,
       elev: prefs.elev,       // kept as is; set by the elevation settings
       fade: $('fade').checked, obsc: $('showObscured').checked, speed: $('speed').value, layer: $('layer').value, inView: $('inView').checked, mode: mode,
       taxa: taxa.filter(function (t) { return !t.file; }).map(serT) };
@@ -708,9 +715,9 @@
     p.set('date', dayStr(cur)); p.set('layer', $('layer').value);
     if ($('years').value === 'all') p.set('yrs', 'all');
     if ($('perimOn').checked) p.set('perim', '1');
-    if (perimKm() !== Infinity) p.set('pkm', perimKm());
+    if (perimKm() !== 50) p.set('pkm', perimKm() === Infinity ? 'none' : perimKm());
     if ($('perimShape').value !== '2') p.set('pshape', $('perimShape').value);
-    if ($('perimMin').value !== '1') p.set('pmin', $('perimMin').value);
+    if ($('perimMin').value !== '5') p.set('pmin', $('perimMin').value);
     if (obsShow === 'all') { p.set('obs', 'all'); if ($('drawAs').value !== 'dots') p.set('draw', $('drawAs').value); }
     if ($('spring').value !== 'off') {
       p.set('spring', $('spring').value);
@@ -831,7 +838,7 @@
     });
   }
   function syncRasters() { syncTiles(); syncSpring(); }
-  map.on('moveend', function () { springView = null; syncRasters(); writeHash(); checkArea(); });
+  map.on('moveend', function () { springView = null; syncRasters(); writeHash(); checkArea(); if ($('elevInView').checked) syncElevation(); });
   $('snowOp').addEventListener('input', function () {
     snowOpacity = this.value / 100; $('snowOpOut').textContent = this.value + '%';
     Object.keys(tiles).forEach(function (k) { tiles[k].overlay.setOpacity(snowOpacity); });
@@ -1850,10 +1857,11 @@
   perims.forEach(function (p) { p.id = ++perimSeq; });
   $('perimOn').checked = !!prefs.perimOn || hash.get('perim') === '1';
   // largest distance (km) between neighbouring sightings in one outline; the last step means no limit
-  var KM_STEPS = [1, 2, 3, 5, 8, 10, 15, 20, 30, 50, 75, 100, 150, 200, Infinity];
+  var KM_STEPS = [0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 100, 125, 150, 200, 250, 300, 400, Infinity];
   function perimKm() { return KM_STEPS ? KM_STEPS[+$('perimKm').value] || Infinity : Infinity; }
-  if (prefs.perimKm != null) $('perimKm').value = prefs.perimKm;
-  if (hash.get('pkm')) { var hk = KM_STEPS.indexOf(+hash.get('pkm')); if (hk >= 0) $('perimKm').value = hk; }
+  function setKm(v) { var i = KM_STEPS.indexOf(v === 'none' ? Infinity : +v); if (i >= 0) $('perimKm').value = i; }
+  if (prefs.perimKmV != null) setKm(prefs.perimKmV);
+  if (hash.get('pkm')) setKm(hash.get('pkm'));
   function kmLabel(km) { return km === Infinity ? 'No limit' : km + ' km'; }
   $('perimKmOut').textContent = kmLabel(perimKm());
 
@@ -1895,7 +1903,7 @@
   // overall pattern without zig-zagging between neighbouring dots.
   var SHAPES = [['Convex', Infinity, 0], ['Loose', 3, 0.1], ['Medium', 2, 0.06], ['Tight', 1.7, 0.045], ['Very tight', 1.5, 0.035]];
   if (prefs.perimShape != null) $('perimShape').value = prefs.perimShape;
-  if (prefs.perimMin != null) $('perimMin').value = prefs.perimMin;
+  if (prefs.perimMinV != null) $('perimMin').value = prefs.perimMinV;
   if (hash.get('pshape') && SHAPES[+hash.get('pshape')]) $('perimShape').value = +hash.get('pshape');
   if (hash.get('pmin') && +hash.get('pmin') >= 1 && +hash.get('pmin') <= 20) $('perimMin').value = +hash.get('pmin');
   function perimShape() { return SHAPES[+$('perimShape').value] || SHAPES[2]; }
@@ -1978,7 +1986,7 @@
     // draw a set of outlines; with "follow the elevation band", rings with known elevations become cut areas
     function put(groups, color, style) {
       groups.forEach(function (gr) {
-        var r = follow && gr.ring.length >= 3 ? (gr.range || clipRange(gr.pts)) : null;
+        var r = follow && gr.ring.length >= 3 ? (customRange() || gr.range || clipRange(gr.pts)) : null;
         if (style === 'now' && gr.ring.length >= 3) { nowArea += ringArea(gr.ring); nowN++; }
         if (r) { clips.push({ ring: gr.ring, lo: r[0], hi: r[1], rgb: hexRgb(color) }); drawRing(gr.ring, color, 'faint'); }
         else if (gr.ring.length > 1 || perimKm() !== Infinity || style === 'snap') drawRing(gr.ring, color, style);
@@ -2313,6 +2321,19 @@
     pts.forEach(function (q) { var e = elevAt(q[0], q[1]); if (e !== null) out.push(e); });
     return out.sort(function (a, b) { return a - b; });
   }
+  // a custom band set by hand (metres), or null
+  function customRange() {
+    if ($('elevSpan').value !== 'custom') return null;
+    var u = useFeet() ? 3.28084 : 1, a = parseFloat($('elevLo').value), b = parseFloat($('elevHi').value);
+    if (!isFinite(a) || !isFinite(b)) return null;
+    return [Math.min(a, b) / u, Math.max(a, b) / u];
+  }
+  // only sightings inside the map view, when that option is on
+  function viewPts(pts) {
+    if (!$('elevInView').checked) return pts;
+    var b = map.getBounds();
+    return pts.filter(function (q) { return b.contains([q[0], q[1]]); });
+  }
   // the elevation range an outline is cut to: all its sightings' elevations, widened by the margin
   function clipRange(pts) {
     var e = elevsOf(pts); if (e.length < Math.min(3, pts.length)) return null;
@@ -2408,17 +2429,23 @@
   // work out the bands and clips for the current day, then repaint
   function syncElevation() {
     bandBands = [];
-    if ($('elevBand').checked && mode !== 'snow') taxa.forEach(function (t) {
-      if (!t.on) return;
-      var r = bandRange(shownPoints(t));
-      if (r) bandBands.push({ lo: r[0], hi: r[1], rgb: hexRgb(t.color), t: t });
-    });
+    var cr = customRange();
+    $('elevCustom').hidden = $('elevSpan').value !== 'custom';
+    $('elevMarginField').hidden = !!cr && !$('perimElev').checked;
+    if ($('elevBand').checked && mode !== 'snow') {
+      if (cr) bandBands.push({ lo: cr[0], hi: cr[1], rgb: [76, 110, 245], custom: true });
+      else taxa.forEach(function (t) {
+        if (!t.on) return;
+        var r = bandRange(viewPts(shownPoints(t)));
+        if (r) bandBands.push({ lo: r[0], hi: r[1], rgb: hexRgb(t.color), t: t });
+      });
+    }
     syncBandLayer();
     renderElevInfo();
     drawElevChart();
   }
   function renderElevInfo() {
-    var parts = bandBands.map(function (b) { return displayName(b.t) + ' ' + fmtElev(b.lo + marginM()) + '–' + fmtElev(b.hi - marginM()); });
+    var parts = bandBands.map(function (b) { return b.custom ? 'custom ' + fmtElev(b.lo) + '–' + fmtElev(b.hi) : displayName(b.t) + ' ' + fmtElev(b.lo + marginM()) + '–' + fmtElev(b.hi - marginM()); });
     $('elevInfo').textContent = $('elevBand').checked ? (parts.length ? 'Band now: ' + parts.join(' · ') : 'Band now: not enough sightings with an elevation yet.') : '';
   }
   function elevChanged() { syncPerims(); syncElevation(); }
@@ -2433,8 +2460,9 @@
   }
   function buildElevChartData() {
     var showObs = $('showObscured').checked, pts = [];
+    var vb = $('elevInView').checked ? map.getBounds() : null;
     obs.forEach(function (o) {
-      if (!o.tx.on || (!showObs && o.obscured)) return;
+      if (!o.tx.on || (!showObs && o.obscured) || (vb && !vb.contains([o.lat, o.lon]))) return;
       var e = elevAt(o.lat, o.lon), x = chartDay(o);
       if (e !== null && x !== null) pts.push({ x: x, e: e, c: o.tx.color });
     });
@@ -2464,17 +2492,24 @@
     ecv.width = W * dpr; ecv.height = H * dpr;
     var g = ecv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     if (!D.pts.length) return;
-    var L0 = 44, n = end - start + 1, bw = (W - L0) / n, ft = useFeet(), u = ft ? 3.28084 : 1;
-    var lo = D.lo * u, hi = D.hi * u, pad = Math.max(50, (hi - lo) * 0.08); lo -= pad; hi += pad;
-    var Y = function (m) { return H - 14 - (m * u - lo) / (hi - lo) * (H - 20); }, X = function (d) { return L0 + (d - start + 0.5) * bw; };
-    // grid and labels
-    var step = niceStep(hi - lo, 4);
-    g.font = '10px system-ui, sans-serif'; g.fillStyle = css('--muted'); g.strokeStyle = css('--line'); g.lineWidth = 1; g.textAlign = 'right';
+    // days map to x exactly as in the timeline below (full width), so the current-day lines line up
+    var n = end - start + 1, bw = W / n, ft = useFeet(), u = ft ? 3.28084 : 1, cr = customRange();
+    var dlo = D.lo, dhi = D.hi;
+    if (cr) { dlo = Math.min(dlo, cr[0]); dhi = Math.max(dhi, cr[1]); }
+    var lo = dlo * u, hi = dhi * u, pad = Math.max(50, (hi - lo) * 0.08); lo -= pad; hi += pad;
+    var Y = function (m) { return H - 14 - (m * u - lo) / (hi - lo) * (H - 20); }, X = function (d) { return (d - start + 0.5) * bw; };
+    // grid lines now; their labels go on top at the end, inside the plot
+    var step = niceStep(hi - lo, 4), ticks = [];
+    g.strokeStyle = css('--line'); g.lineWidth = 1;
     for (var v = Math.ceil(lo / step) * step; v <= hi; v += step) {
-      var y = Y(v / u); g.beginPath(); g.moveTo(L0, y + 0.5); g.lineTo(W, y + 0.5); g.stroke();
-      g.fillText(Math.round(v).toLocaleString(), L0 - 4, y + 3);
+      var y = Y(v / u); ticks.push([v, y]); g.beginPath(); g.moveTo(0, y + 0.5); g.lineTo(W, y + 0.5); g.stroke();
     }
-    g.textAlign = 'left'; g.fillText(ft ? 'ft' : 'm', 2, 10);
+    // a custom band: dashed lines at its limits
+    if (cr) {
+      g.strokeStyle = 'rgb(76,110,245)'; g.setLineDash([5, 4]); g.lineWidth = 1.5;
+      cr.forEach(function (m) { var y = Y(m); g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); });
+      g.setLineDash([]);
+    }
     // middle-80% band and median line for the ±days window around each day (gaps where too few sightings)
     g.fillStyle = 'rgba(120,120,120,.2)';
     var seg = [], d, st;
@@ -2495,16 +2530,29 @@
     g.strokeStyle = css('--fg'); g.lineWidth = 1.8; g.beginPath(); var started = false;
     for (d = start; d <= end; d++) { st = D.stats[d - start]; if (!st) { started = false; continue; } if (!started) { g.moveTo(X(d), Y(st[1])); started = true; } else g.lineTo(X(d), Y(st[1])); }
     g.stroke();
-    // current day
+    // current day: the same position as the marker in the timeline below
     g.fillStyle = css('--accent'); g.fillRect(X(cur) - 1, 0, 2, H - 12);
-    g.fillStyle = css('--muted'); g.textAlign = 'center';
-    g.fillText('median and middle 80% of sightings within ±' + $('win').value + ' days', L0 + (W - L0) / 2, H - 2);
+    // axis labels inside the plot, on a soft backing so they stay readable over dots
+    g.font = '10px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+    ticks.forEach(function (t) {
+      var txt = Math.round(t[0]).toLocaleString() + (t === ticks[ticks.length - 1] ? (ft ? ' ft' : ' m') : ''), tw = g.measureText(txt).width;
+      var ty = Math.max(7, Math.min(H - 20, t[1]));      // keep labels near the edges inside the chart
+      g.fillStyle = css('--solid'); g.globalAlpha = 0.8; g.fillRect(1, ty - 6, tw + 6, 12); g.globalAlpha = 1;
+      g.fillStyle = css('--muted'); g.fillText(txt, 4, ty);
+    });
+    g.textBaseline = 'alphabetic'; g.textAlign = 'center'; g.fillStyle = css('--muted');
+    g.fillText('median and middle 80% of sightings within ±' + $('win').value + ' days' + ($('elevInView').checked ? ' · in the map view' : ''), W / 2, H - 2);
   }
-  ecv.addEventListener('click', function (e) {
-    var r = ecv.getBoundingClientRect(), L0 = 44, n = end - start + 1;
-    var d = start + Math.floor((e.clientX - r.left - L0) / ((r.width - L0) / n));
-    if (d >= start && d <= end) { cur = d; update(); writeHash(); }
-  });
+  // tap or drag across the chart to move through the days, like the timeline
+  function elevScrub(e) {
+    var r = ecv.getBoundingClientRect();
+    var d = start + Math.min(end - start, Math.max(0, Math.floor((e.clientX - r.left) / r.width * (end - start + 1))));
+    if (d !== cur) { cur = d; update(); }
+  }
+  ecv.style.touchAction = 'none';
+  ecv.addEventListener('pointerdown', function (e) { ecv.setPointerCapture(e.pointerId); setPlaying(false); elevScrub(e); });
+  ecv.addEventListener('pointermove', function (e) { if (ecv.hasPointerCapture(e.pointerId)) elevScrub(e); });
+  ecv.addEventListener('pointerup', function () { writeHash(); });
   $('elevBtn').addEventListener('click', function () { $('elevChartOn').checked = !$('elevChartOn').checked; $('elevChartOn').dispatchEvent(new Event('change')); });
 
   // ---- settings ----
@@ -2514,24 +2562,45 @@
   if (EP.span) $('elevSpan').value = EP.span;
   if (EP.detail) $('elevDetail').value = EP.detail;
   if (EP.margin != null) $('elevMargin').value = EP.margin;
+  $('elevInView').checked = !!EP.inView;
+  function rangeLabels() { var un = useFeet() ? ' (ft)' : ' (m)'; $('elevLoLbl').textContent = 'From' + un; $('elevHiLbl').textContent = 'To' + un; }
+  function showRange(m) { var u = useFeet() ? 3.28084 : 1, r = useFeet() ? 50 : 10; $('elevLo').value = Math.round(m[0] * u / r) * r; $('elevHi').value = Math.round(m[1] * u / r) * r; }
+  if (EP.lo != null && EP.hi != null) showRange([EP.lo, EP.hi]);
+  rangeLabels();
   function elevPrefs() {
     prefs.elev = { unit: $('elevUnit').value, band: $('elevBand').checked, chart: $('elevChartOn').checked, follow: $('perimElev').checked,
-      span: $('elevSpan').value, detail: $('elevDetail').value, margin: $('elevMargin').value };
+      span: $('elevSpan').value, detail: $('elevDetail').value, margin: $('elevMargin').value, inView: $('elevInView').checked };
+    var cr = customRange(); if (cr) { prefs.elev.lo = Math.round(cr[0]); prefs.elev.hi = Math.round(cr[1]); }
+    else if (EP.lo != null) { prefs.elev.lo = EP.lo; prefs.elev.hi = EP.hi; }
     savePrefs();
   }
   function marginLabel() { $('elevMarginOut').textContent = '±' + (+$('elevMargin').value).toLocaleString() + (useFeet() ? ' ft' : ' m'); }
   marginLabel();
   $('elevUnit').addEventListener('change', function () {
-    // keep the same margin in the new unit
-    var v = +$('elevMargin').value, ft = useFeet();
+    // keep the same margin and custom range in the new unit
+    var lo = parseFloat($('elevLo').value), hi = parseFloat($('elevHi').value), ft = useFeet();
+    // the boxes still hold the old unit: metres if we just switched to feet, feet otherwise
+    if (isFinite(lo) && isFinite(hi)) showRange(ft ? [lo, hi] : [lo / 3.28084, hi / 3.28084]);
+    rangeLabels();
+    var v = +$('elevMargin').value;
     $('elevMargin').max = ft ? 1500 : 500; $('elevMargin').step = ft ? 50 : 10;
     $('elevMargin').value = Math.round((ft ? v * 3.28084 : v / 3.28084) / (ft ? 50 : 10)) * (ft ? 50 : 10);
     marginLabel(); elevPrefs(); elevChanged();
   });
   if (useFeet()) { $('elevMargin').max = 1500; $('elevMargin').step = 50; if (EP.margin == null) $('elevMargin').value = 300; }
   marginLabel();
-  ['elevBand', 'elevChartOn', 'perimElev', 'elevSpan', 'elevDetail'].forEach(function (id) {
+  ['elevBand', 'elevChartOn', 'perimElev', 'elevSpan', 'elevDetail', 'elevInView'].forEach(function (id) {
     $(id).addEventListener('change', function () { elevPrefs(); requestElevations(); elevChanged(); });
+  });
+  // choosing "Custom range…" starts from the band shown now (or 1,000–2,000 m) so there is something to edit
+  $('elevSpan').addEventListener('change', function () {
+    if (this.value !== 'custom' || (isFinite(parseFloat($('elevLo').value)) && isFinite(parseFloat($('elevHi').value)))) return;
+    var b = bandBands.filter(function (x) { return !x.custom; })[0];
+    showRange(b ? [b.lo + marginM(), b.hi - marginM()] : [1000, 2000]); elevPrefs(); elevChanged();
+  });
+  ['elevLo', 'elevHi'].forEach(function (id) {
+    $(id).addEventListener('input', function () { elevChanged(); });
+    $(id).addEventListener('change', function () { elevPrefs(); });
   });
   $('elevMargin').addEventListener('input', function () { marginLabel(); elevChanged(); });
   $('elevMargin').addEventListener('change', elevPrefs);
