@@ -101,11 +101,18 @@ Open `seasons-inat-map.html` in a browser. There is no build step, server or API
     timeline, with the median and middle 80% of the sightings within ±days of each day. Its days line up
     with the timeline below; tap or drag across it to move through the days. With *All years*, every year's sightings are placed on the same season.
   - *Elevation band on the map*: shades the terrain within the elevation range of the sightings shown
-    (middle 80%, middle 50% or all, plus a margin, or a custom range you type in), in each species' colour, so you can watch the band
+    (middle 80%, middle 50% or all, plus a margin that starts at 0, or a custom range you type in), in each species' colour, so you can watch the band
     climb as the timeline plays. Terrain comes from AWS Terrain Tiles: *Standard* reads them at zoom 10
     (~150 m, faster), *High* at zoom 13 (~19 m).
-  - *Only sightings in the map view* works the band and the chart out from the sightings you can see, so
-    you can zoom in on one mountain range.
+  - *Only sightings in one area* works the band and the chart out from the sightings in that area: the map
+    view as it moves, or a fixed area (*Use this view*, drawn as a dashed box) that stays put while you move
+    the map, so you can study one mountain range.
+  - *Adjust for latitude*: the same stage of the season happens higher further south, which mixes regions
+    together (e.g. California sightings sit far above Washington ones). This fits elevation = a + b·latitude
+    + c·day-of-year to the loaded sightings and shows every elevation as if it were at the latitude of the
+    map's centre (or the fixed area's), so the chart and band compare like with like; the band on the map
+    tilts to match, sitting higher in the south. The fitted trend is shown (e.g. "about 650 ft higher per
+    degree further south"). It needs 20+ sightings with elevations spread over more than 1° of latitude.
   - *Follow the elevation band* (Perimeters): cuts each outline to the terrain within its sightings'
     elevation range plus the margin, so a ridge or valley between two groups of sightings is left out.
     Saved outlines keep their elevation ranges (also in exported GeoJSON as `elevRanges`). With a custom

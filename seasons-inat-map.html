@@ -382,10 +382,20 @@
         <label class="field"><span id="elevLoLbl">From</span><input id="elevLo" type="number" inputmode="numeric" step="100" aria-label="Lowest elevation"></label>
         <label class="field"><span id="elevHiLbl">To</span><input id="elevHi" type="number" inputmode="numeric" step="100" aria-label="Highest elevation"></label>
       </div>
-      <label class="check"><input id="elevInView" type="checkbox"> Only sightings in the map view</label>
-      <p class="muted" style="margin:2px 0 8px">Works out the band and the chart from the sightings you can see on the map, so you can zoom in on one mountain range.</p>
+      <label class="check"><input id="elevInView" type="checkbox"> Only sightings in one area</label>
+      <div class="btnrow" id="elevAreaRow" style="margin:4px 0 4px 26px">
+        <select id="elevArea" aria-label="Which area" style="width:auto;flex:1;min-width:0">
+          <option value="follow">The map view, as it moves</option>
+          <option value="fixed">A fixed area</option>
+        </select>
+        <button id="elevAreaSet" class="chip" type="button" title="Fix the area to what the map shows now">Use this view</button>
+      </div>
+      <p class="muted" style="margin:2px 0 8px">Works out the band and the chart from the sightings in that area only, e.g. one mountain range. A fixed area stays put (dashed box) while you move the map.</p>
+      <label class="check"><input id="elevLatAdj" type="checkbox"> Adjust for latitude</label>
+      <p class="muted" style="margin:2px 0 8px">Further south, the same stage of the season happens higher up. This fits that trend from the loaded sightings (allowing for the date) and compares every sighting as if it were at the latitude of the map's centre (or the fixed area's). The band on the map tilts to match.</p>
+      <p class="muted" id="elevLatInfo" style="margin:-4px 0 8px"></p>
       <div class="field" id="elevMarginField"><span>Margin above and below</span>
-        <div class="rangeRow"><input id="elevMargin" type="range" min="0" max="500" step="10" value="100" aria-label="Elevation margin"><output id="elevMarginOut" style="width:5.2em">±100 m</output></div></div>
+        <div class="rangeRow"><input id="elevMargin" type="range" min="0" max="500" step="10" value="0" aria-label="Elevation margin"><output id="elevMarginOut" style="width:5.2em">±0 m</output></div></div>
       <label class="field"><span>Units</span>
         <select id="elevUnit"><option value="ft">Feet</option><option value="m">Metres</option></select></label>
       <p class="muted" id="elevInfo" style="margin:0 0 6px"></p>
@@ -838,7 +848,11 @@
     });
   }
   function syncRasters() { syncTiles(); syncSpring(); }
-  map.on('moveend', function () { springView = null; syncRasters(); writeHash(); checkArea(); if ($('elevInView').checked) syncElevation(); });
+  map.on('moveend', function () {
+    springView = null; syncRasters(); writeHash(); checkArea();
+    // the area or the reference latitude follow the map: refresh the band, outline cuts and chart
+    if (($('elevInView').checked && $('elevArea').value === 'follow') || $('elevLatAdj').checked) elevChanged();
+  });
   $('snowOp').addEventListener('input', function () {
     snowOpacity = this.value / 100; $('snowOpOut').textContent = this.value + '%';
     Object.keys(tiles).forEach(function (k) { tiles[k].overlay.setOpacity(snowOpacity); });
@@ -2316,9 +2330,54 @@
     var i = (sorted.length - 1) * q, a = Math.floor(i), b = Math.ceil(i);
     return sorted[a] + (sorted[b] - sorted[a]) * (i - a);
   }
+  // ---- one area (the map view, or a fixed box) ----
+  var elevBox = null, elevBoxRect = null;
+  function elevBounds() {
+    if (!$('elevInView').checked) return null;
+    if ($('elevArea').value === 'fixed' && elevBox) return L.latLngBounds(elevBox);
+    return map.getBounds();
+  }
+  function setElevBox(b) { elevBox = [[+b.getSouth().toFixed(4), +b.getWest().toFixed(4)], [+b.getNorth().toFixed(4), +b.getEast().toFixed(4)]]; }
+  function drawElevBox() {
+    var show = $('elevInView').checked && $('elevArea').value === 'fixed' && elevBox;
+    if (elevBoxRect) { map.removeLayer(elevBoxRect); elevBoxRect = null; }
+    if (show) elevBoxRect = L.rectangle(elevBox, { pane: 'perims', interactive: false, color: '#555', weight: 1.5, opacity: 0.8, dashArray: '6 6', fill: false }).addTo(map);
+    $('elevAreaRow').hidden = !$('elevInView').checked;
+  }
+  // ---- latitude trend: elevation = a + b·latitude + c·day of year, fitted to the loaded sightings ----
+  var latTrend = null;
+  function fitLatTrend() {
+    latTrend = null;
+    if (!$('elevLatAdj').checked) return;
+    var showObs = $('showObscured').checked, rows = [];
+    obs.forEach(function (o) {
+      if (!o.tx.on || (!showObs && o.obscured)) return;
+      var e = elevAt(o.lat, o.lon); if (e !== null) rows.push([o.lat, o.doy, e]);
+    });
+    if (rows.length < 20) return;
+    var n = rows.length, ml = 0, md2 = 0, me = 0, lmin = Infinity, lmax = -Infinity;
+    rows.forEach(function (r) { ml += r[0]; md2 += r[1]; me += r[2]; lmin = Math.min(lmin, r[0]); lmax = Math.max(lmax, r[0]); });
+    ml /= n; md2 /= n; me /= n;
+    if (lmax - lmin < 1) return;                          // under a degree of latitude: nothing to correct
+    var sll = 0, sdd = 0, sld = 0, sle = 0, sde = 0;
+    rows.forEach(function (r) { var l = r[0] - ml, d = r[1] - md2, e = r[2] - me; sll += l * l; sdd += d * d; sld += l * d; sle += l * e; sde += d * e; });
+    var det = sll * sdd - sld * sld;
+    var b = Math.abs(det) > 1e-9 ? (sle * sdd - sde * sld) / det : sle / sll;   // metres per degree north
+    latTrend = { b: b, n: n };
+  }
+  function latRef() { var b = elevBounds(); return (b || map.getBounds()).getCenter().lat; }
+  // an elevation as if the place were at the reference latitude
+  function adjE(e, lat) { return latTrend ? e - latTrend.b * (lat - latRef()) : e; }
+  function renderLatInfo() {
+    if (!$('elevLatAdj').checked) { $('elevLatInfo').textContent = ''; return; }
+    if (!latTrend) { $('elevLatInfo').textContent = 'Needs at least 20 sightings with elevations, spread over more than 1° of latitude.'; return; }
+    var b = latTrend.b, per = fmtElev(Math.abs(b)).replace(/^-/, '');
+    $('elevLatInfo').textContent = 'Trend: sightings sit about ' + per + ' higher per degree further ' + (b < 0 ? 'south' : 'north') +
+      ' (from ' + latTrend.n.toLocaleString() + ' sightings, allowing for the date). Elevations shown as if at ' + latRef().toFixed(1) + '°' + (latRef() >= 0 ? 'N' : 'S') + '.';
+  }
   function elevsOf(pts) {
     var out = [];
-    pts.forEach(function (q) { var e = elevAt(q[0], q[1]); if (e !== null) out.push(e); });
+    pts.forEach(function (q) { var e = elevAt(q[0], q[1]); if (e !== null) out.push(adjE(e, q[0])); });
     return out.sort(function (a, b) { return a - b; });
   }
   // a custom band set by hand (metres), or null
@@ -2330,8 +2389,7 @@
   }
   // only sightings inside the map view, when that option is on
   function viewPts(pts) {
-    if (!$('elevInView').checked) return pts;
-    var b = map.getBounds();
+    var b = elevBounds(); if (!b) return pts;
     return pts.filter(function (q) { return b.contains([q[0], q[1]]); });
   }
   // the elevation range an outline is cut to: all its sightings' elevations, widened by the margin
@@ -2377,10 +2435,13 @@
     cx.clearRect(0, 0, 256, 256);
     if (!g || (!bandBands.length && !bandClips.length)) return;
     var img = cx.createImageData(256, 256), d = img.data, i, k;
+    // with the latitude adjustment, each pixel row is compared as if it were at the reference latitude
+    var off = new Float32Array(256);
+    if (latTrend) { var ref = latRef(); for (var r = 0; r < 256; r++) off[r] = latTrend.b * (map.unproject([0, c.y * 256 + r + 0.5], c.z).lat - ref); }
     // bands: terrain whose height is inside a species' band
     bandBands.forEach(function (b) {
       for (i = 0; i < 65536; i++) {
-        var e = g[i];
+        var e = g[i] - off[i >> 8];
         if (e >= b.lo && e <= b.hi) { k = i * 4; d[k] = b.rgb[0]; d[k + 1] = b.rgb[1]; d[k + 2] = b.rgb[2]; d[k + 3] = Math.max(d[k + 3], 92); }
       }
     });
@@ -2398,7 +2459,7 @@
         pts.forEach(function (p, j) { if (j) mx.lineTo(p.x, p.y); else mx.moveTo(p.x, p.y); });
         mx.closePath(); mx.fillStyle = '#000'; mx.fill();
         var m = mx.getImageData(0, 0, 256, 256).data, inside = new Uint8Array(65536);
-        for (i = 0; i < 65536; i++) if (m[i * 4 + 3] > 127 && g[i] >= cl.lo && g[i] <= cl.hi) inside[i] = 1;
+        for (i = 0; i < 65536; i++) { var ea = g[i] - off[i >> 8]; if (m[i * 4 + 3] > 127 && ea >= cl.lo && ea <= cl.hi) inside[i] = 1; }
         for (i = 0; i < 65536; i++) {
           if (!inside[i]) continue;
           var x = i & 255, y = i >> 8;
@@ -2428,6 +2489,7 @@
   }
   // work out the bands and clips for the current day, then repaint
   function syncElevation() {
+    fitLatTrend(); renderLatInfo(); drawElevBox();
     bandBands = [];
     var cr = customRange();
     $('elevCustom').hidden = $('elevSpan').value !== 'custom';
@@ -2460,11 +2522,11 @@
   }
   function buildElevChartData() {
     var showObs = $('showObscured').checked, pts = [];
-    var vb = $('elevInView').checked ? map.getBounds() : null;
+    var vb = elevBounds();
     obs.forEach(function (o) {
       if (!o.tx.on || (!showObs && o.obscured) || (vb && !vb.contains([o.lat, o.lon]))) return;
       var e = elevAt(o.lat, o.lon), x = chartDay(o);
-      if (e !== null && x !== null) pts.push({ x: x, e: e, c: o.tx.color });
+      if (e !== null && x !== null) pts.push({ x: x, e: adjE(e, o.lat), c: o.tx.color });
     });
     var w = +$('win').value, n = end - start + 1, stats = new Array(n), byDay = {};
     pts.forEach(function (p) { (byDay[p.x] = byDay[p.x] || []).push(p.e); });
@@ -2541,7 +2603,8 @@
       g.fillStyle = css('--muted'); g.fillText(txt, 4, ty);
     });
     g.textBaseline = 'alphabetic'; g.textAlign = 'center'; g.fillStyle = css('--muted');
-    g.fillText('median and middle 80% of sightings within ±' + $('win').value + ' days' + ($('elevInView').checked ? ' · in the map view' : ''), W / 2, H - 2);
+    g.fillText('median and middle 80% of sightings within ±' + $('win').value + ' days' + ($('elevInView').checked ? ($('elevArea').value === 'fixed' ? ' · in the fixed area' : ' · in the map view') : '') +
+      (latTrend ? ' · adjusted to ' + latRef().toFixed(1) + '°' : ''), W / 2, H - 2);
   }
   // tap or drag across the chart to move through the days, like the timeline
   function elevScrub(e) {
@@ -2561,15 +2624,19 @@
   ['band', 'chart', 'follow'].forEach(function (k) { if (EP[k] != null) $({ band: 'elevBand', chart: 'elevChartOn', follow: 'perimElev' }[k]).checked = !!EP[k]; });
   if (EP.span) $('elevSpan').value = EP.span;
   if (EP.detail) $('elevDetail').value = EP.detail;
-  if (EP.margin != null) $('elevMargin').value = EP.margin;
+  if (EP.margin0 != null) $('elevMargin').value = EP.margin0;       // new key: the margin now starts at 0
   $('elevInView').checked = !!EP.inView;
+  $('elevLatAdj').checked = !!EP.lat;
+  if (EP.area === 'fixed') $('elevArea').value = 'fixed';
+  if (Array.isArray(EP.box)) elevBox = EP.box;
   function rangeLabels() { var un = useFeet() ? ' (ft)' : ' (m)'; $('elevLoLbl').textContent = 'From' + un; $('elevHiLbl').textContent = 'To' + un; }
   function showRange(m) { var u = useFeet() ? 3.28084 : 1, r = useFeet() ? 50 : 10; $('elevLo').value = Math.round(m[0] * u / r) * r; $('elevHi').value = Math.round(m[1] * u / r) * r; }
   if (EP.lo != null && EP.hi != null) showRange([EP.lo, EP.hi]);
   rangeLabels();
   function elevPrefs() {
     prefs.elev = { unit: $('elevUnit').value, band: $('elevBand').checked, chart: $('elevChartOn').checked, follow: $('perimElev').checked,
-      span: $('elevSpan').value, detail: $('elevDetail').value, margin: $('elevMargin').value, inView: $('elevInView').checked };
+      span: $('elevSpan').value, detail: $('elevDetail').value, margin0: $('elevMargin').value, inView: $('elevInView').checked,
+      lat: $('elevLatAdj').checked, area: $('elevArea').value, box: elevBox };
     var cr = customRange(); if (cr) { prefs.elev.lo = Math.round(cr[0]); prefs.elev.hi = Math.round(cr[1]); }
     else if (EP.lo != null) { prefs.elev.lo = EP.lo; prefs.elev.hi = EP.hi; }
     savePrefs();
@@ -2587,9 +2654,15 @@
     $('elevMargin').value = Math.round((ft ? v * 3.28084 : v / 3.28084) / (ft ? 50 : 10)) * (ft ? 50 : 10);
     marginLabel(); elevPrefs(); elevChanged();
   });
-  if (useFeet()) { $('elevMargin').max = 1500; $('elevMargin').step = 50; if (EP.margin == null) $('elevMargin').value = 300; }
+  if (useFeet()) { $('elevMargin').max = 1500; $('elevMargin').step = 50; }
   marginLabel();
-  ['elevBand', 'elevChartOn', 'perimElev', 'elevSpan', 'elevDetail', 'elevInView'].forEach(function (id) {
+  // a fixed area starts as the current view; "Use this view" moves it there
+  $('elevArea').addEventListener('change', function () { if (this.value === 'fixed' && !elevBox) setElevBox(map.getBounds()); });
+  $('elevAreaSet').addEventListener('click', function () {
+    setElevBox(map.getBounds()); $('elevArea').value = 'fixed'; elevPrefs(); elevChanged();
+    setStatus('The elevation band and chart now use the sightings in this view.');
+  });
+  ['elevBand', 'elevChartOn', 'perimElev', 'elevSpan', 'elevDetail', 'elevInView', 'elevArea', 'elevLatAdj'].forEach(function (id) {
     $(id).addEventListener('change', function () { elevPrefs(); requestElevations(); elevChanged(); });
   });
   // choosing "Custom range…" starts from the band shown now (or 1,000–2,000 m) so there is something to edit
