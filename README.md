@@ -74,13 +74,18 @@ Open `seasons-inat-map.html` in a browser. There is no build step, server or API
 - **Perimeters.** Tick *Outline the sightings on the map* to draw a line around the outermost sightings
   of each species (its convex hull), in the species' colour. It follows the slider, or outlines every
   sighting when *Always on* is ticked.
+  - *Join sightings up to* sets the largest gap (1–200 km, or no limit) between neighbouring sightings in
+    one outline. Sightings further apart get separate outlines, one per cluster (single-linkage: a chain of
+    sightings each within that distance of the next counts as one cluster), and a lone sighting shows as a
+    small circle. The setting also applies to saved live outlines; a saved fixed outline keeps its clusters.
   - *Save outline* keeps the shape you see now (dashed).
   - *Save live outline* keeps the sightings themselves (dotted), so the outline still changes with the
     slider after you switch the species off or remove it. It uses the current ±days window.
   - Saved perimeters are listed in the panel, where you can show or hide, rename, share or delete each one.
     They are kept in your browser. *Export all* downloads them as a GeoJSON file; *Share* opens the phone's
     share sheet where the browser supports it (otherwise it downloads). *Import…* reads those files back,
-    and any other GeoJSON with polygons, lines or points.
+    and any other GeoJSON with polygons, lines or points. A fixed outline with several clusters is exported
+    as a MultiPolygon, or a GeometryCollection when it includes lone sightings or two-sighting lines.
 - **Large datasets.** Load an iNaturalist export (`.zip` or `.csv`) when you need more than 20,000
   observations of a species.
 - **Smooth zoom:** pinch and scroll zoom stop wherever you leave them, not only at whole zoom levels.
