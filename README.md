@@ -180,7 +180,9 @@ https://www.nohrsc.noaa.gov/snow_model/GE/<YYYYMMDD>/<product>/<product>_<YYYYMM
 ```
 
 Each tile is 4.2667° square on a 7 × 15 grid covering the lower 48 states (~1 km model grid, valid
-05 UTC). Only the tiles in view are requested, and the next two days are preloaded during playback.
+05 UTC). The tiles are plain latitude/longitude images, while the map is Web Mercator, so each one is
+redrawn row by row at its true latitude on a canvas. Stretched evenly instead, a pixel lands up to ~5 km
+too far north in the middle of a tile. Only the tiles in view are requested, and the next two days are preloaded during playback.
 Pixels with a zero value are transparent. The page does not store tiles itself: a past day's tiles never
 change, and the browser's own HTTP cache already keeps the ones it has shown. The legend for each raster is on NOHRSC's full national
 image, linked from the panel.
