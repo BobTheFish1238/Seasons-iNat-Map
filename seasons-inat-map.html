@@ -353,6 +353,17 @@
         <p class="muted" style="margin:0 0 6px">Export files you opened are kept in this browser. Add one back to the list above, or delete it.</p>
         <div id="filesList" class="files"></div>
       </details>
+      <details class="help" style="margin-top:8px">
+        <summary>Need more than 20,000 observations?</summary>
+        <p>The loader stops at 20,000 per species to stay within iNaturalist's API limits. To just see where a species has been found, tick <i>Always on</i> and choose <i>iNaturalist points</i>, which has no limit. To get every record, use an export:</p>
+        <ol>
+          <li>Sign in at inaturalist.org (exports need an account).</li>
+          <li>Open <a id="exportLink" href="https://www.inaturalist.org/observations/export" target="_blank" rel="noopener">the export page</a> — it opens with your species and dates filled in.</li>
+          <li>Tick these columns: <code>id</code>, <code>observed_on</code>, <code>latitude</code>, <code>longitude</code>, <code>positional_accuracy</code>, <code>quality_grade</code>, <code>coordinates_obscured</code>, <code>url</code>, <code>image_url</code>, <code>place_guess</code>, <code>scientific_name</code>, <code>common_name</code>, <code>user_login</code>.</li>
+          <li>Download the <code>.zip</code> when ready (no need to unzip).</li>
+        </ol>
+        <p style="margin:0">Then choose it with <i>Open export file</i> below.</p>
+      </details>
       <div class="fileBtns">
         <label class="btn" for="file">Open export file (.zip / .csv)</label>
         <input id="file" type="file" accept=".zip,.csv" hidden>
@@ -644,17 +655,6 @@
 
 
     <section>
-      <details class="help">
-        <summary>Need more than 20,000 observations?</summary>
-        <p>The loader stops at 20,000 per species to stay within iNaturalist's API limits. To just see where a species has been found, tick <i>Always on</i> and choose <i>iNaturalist points</i>, which has no limit. To get every record, use an export:</p>
-        <ol>
-          <li>Sign in at inaturalist.org (exports need an account).</li>
-          <li>Open <a id="exportLink" href="https://www.inaturalist.org/observations/export" target="_blank" rel="noopener">the export page</a> — it opens with your species and dates filled in.</li>
-          <li>Tick these columns: <code>id</code>, <code>observed_on</code>, <code>latitude</code>, <code>longitude</code>, <code>positional_accuracy</code>, <code>quality_grade</code>, <code>coordinates_obscured</code>, <code>url</code>, <code>image_url</code>, <code>place_guess</code>, <code>scientific_name</code>, <code>common_name</code>, <code>user_login</code>.</li>
-          <li>Download the <code>.zip</code> when ready (no need to unzip).</li>
-        </ol>
-        <p style="margin:0">Then choose it with <i>Open export file</i> under the species list.</p>
-      </details>
     </section>
       </div>
   </div>
