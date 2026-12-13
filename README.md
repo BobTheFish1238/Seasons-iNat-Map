@@ -73,8 +73,11 @@ Open `seasons-inat-map.html` in a browser. There is no build step, server or API
 - **Source links.** Each popup links to the observation on iNaturalist. The panel links to the same
   search on iNaturalist, to NOHRSC's National Snow Analysis for the current day, and to the full NOHRSC
   image (with legend) for the selected raster.
-- **Shareable links.** The address bar keeps the species and their colours, dates, current day, raster, quality filter and
-  map view and what is shown, so *Copy link to this view* reopens exactly what you see.
+- **Shareable links.** *Copy link to this view* makes a link with the species and their colours, dates,
+  current day, layers, filters, map view and what is shown, so it reopens exactly what you see. Opening
+  such a link applies it, then the address bar is cleared. The address bar stays plain (no view in it),
+  so bookmarks, home-screen icons and the browser's address suggestions open your last view, not an
+  old one.
 - **Perimeters.** Tick *Outline the sightings on the map* to draw a line around the outermost sightings
   of each species (its convex hull), in the species' colour. Turning it on hides obscured locations, whose
   ±20 km fuzz would stretch the outlines (they can be turned back on under *Observations*). It follows the slider, or outlines every
