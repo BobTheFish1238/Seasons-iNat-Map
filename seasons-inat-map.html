@@ -103,6 +103,12 @@
   .sw[aria-pressed=true] { box-shadow: 0 0 0 2px var(--fg); }
   .sw.custom { background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); }
   /* species list */
+  .files { display: grid; gap: 6px; }
+  .frow { display: flex; gap: 8px; align-items: center; padding: 5px 6px 5px 8px; border: 1px solid var(--line); border-radius: 10px; }
+  .frow .fdot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .frow .fname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .frow .fname small { display: block; color: var(--muted); }
+  .frow button.fdel[data-armed] { background: #c0392b; color: #fff; border-color: #c0392b; }
   .taxa { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin-top: 10px; }
   .tx { display: flex; gap: 8px; align-items: center; padding: 5px 4px 5px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); }
   .tx.off .thumb, .tx.off .tname { opacity: .45; }
@@ -339,6 +345,10 @@
       </div>
       <div id="taxaList" class="taxa" role="list"></div>
       <p id="taxaEmpty" class="muted" hidden style="margin:8px 0 0">No species yet — search above to add one.</p>
+      <details class="adv" id="filesBox" hidden><summary>Imported files <span id="filesCount" class="muted" style="font-weight:400"></span></summary>
+        <p class="muted" style="margin:0 0 6px">Export files you opened are kept in this browser. Add one back to the list above, or delete it.</p>
+        <div id="filesList" class="files"></div>
+      </details>
       <div id="popHome" hidden>
         <div id="colorPop">
           <div class="popHead"><span id="popTitle">Colour</span><button id="popDone" class="chip" type="button">Done</button></div>
@@ -744,7 +754,8 @@
       acc: $('acc').value, accUnknown: $('accUnknown').checked,
       elev: prefs.elev,       // kept as is; set by the elevation settings
       fade: $('fade').checked, obsc: $('showObscured').checked, speed: $('speed').value, layer: $('layer').value, inView: $('inView').checked, mode: mode,
-      taxa: taxa.filter(function (t) { return !t.file; }).map(serT) };
+      taxa: taxa.filter(function (t) { return !t.file; }).map(serT),
+      files: taxa.filter(function (t) { return t.file && t.fid; }).map(function (t) { return { fid: t.fid, color: t.color, on: t.on }; }) };
     try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) { /* storage unavailable */ }
   }
   if (prefs.win != null) $('win').value = prefs.win;
@@ -1467,11 +1478,21 @@
     else if (t.on && !query) loadAll();
     else if (t.on && !working) pump();
   }
+  // a file's colour is kept apart from its (possibly large) saved rows
+  var FCOL_KEY = 'seasonsinatmap.fileColors';
+  function fileColors() { try { return JSON.parse(localStorage.getItem(FCOL_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function fileColour(t) {
+    if (!t.fid) return;
+    var m = fileColors(); m[t.fid] = t.color;
+    try { localStorage.setItem(FCOL_KEY, JSON.stringify(m)); } catch (e) { /* ignore */ }
+    var f = savedFiles.filter(function (x) { return x.fid === t.fid; })[0];
+    if (f && f.color !== t.color) { f.color = t.color; var dot = document.querySelector('.frow[data-fid="' + CSS.escape(t.fid) + '"] .fdot'); if (dot) dot.style.background = t.color; }
+  }
   function removeTaxon(t) {
     var wasLoading = t.status === 'loading';
     taxa.splice(taxa.indexOf(t), 1);
     if (colorFor === t.uid) colorFor = null;
-    rebuild(); renderTaxa(); savePrefs(); writeHash();
+    rebuild(); renderTaxa(); savePrefs(); writeHash(); if (t.fid) renderFiles();
     if (wasLoading) restartPump();
     if (!taxa.length) setStatus('Add a species to see its sightings.');
   }
@@ -1834,6 +1855,87 @@
     });
   });
 
+  // ---------- imported export files, kept in this browser (IndexedDB) ----------
+  var filesDb = null, savedFiles = [];          // savedFiles: { fid, name, n, lo, hi, color, added } without rows
+  function fdb() {
+    if (filesDb) return filesDb;
+    filesDb = new Promise(function (res) {
+      try {
+        var r = indexedDB.open('seasonsinatmap-files', 1);
+        r.onupgradeneeded = function () { r.result.createObjectStore('f', { keyPath: 'fid' }); };
+        r.onsuccess = function () { res(r.result); }; r.onerror = function () { res(null); };
+      } catch (e) { res(null); }
+    });
+    return filesDb;
+  }
+  function fReq(mode, fn) {
+    return fdb().then(function (db) {
+      if (!db) return null;
+      return new Promise(function (res) {
+        try { var tx = db.transaction('f', mode), q = fn(tx.objectStore('f')); tx.oncomplete = function () { res(q && q.result); }; tx.onerror = tx.onabort = function () { res(null); }; }
+        catch (e) { res(null); }
+      });
+    });
+  }
+  function fileTaxon(rec, color, on) {
+    var t = makeTaxon({ common: rec.name, file: true, color: color || rec.color, on: on });
+    t.fid = rec.fid; t.rows = rec.rows; t.loadedFor = 'file'; t.noAcc = rec.noAcc; t.hasQ = rec.hasQ;
+    return t;
+  }
+  async function refreshFiles() {
+    var all = await fReq('readonly', function (st) { return st.getAll(); });
+    var cols = fileColors();
+    savedFiles = (all || []).map(function (r) { return { fid: r.fid, name: r.name, n: r.rows.length, lo: r.lo, hi: r.hi, color: cols[r.fid] || r.color, added: r.added }; })
+      .sort(function (a, b) { return b.added - a.added; });
+    renderFiles();
+  }
+  function renderFiles() {
+    $('filesBox').hidden = !savedFiles.length;
+    $('filesCount').textContent = savedFiles.length ? '(' + savedFiles.length + ')' : '';
+    $('filesList').innerHTML = savedFiles.map(function (f) {
+      var inList = taxa.some(function (t) { return t.fid === f.fid; });
+      return '<div class="frow" data-fid="' + esc(f.fid) + '"><i class="fdot" style="background:' + esc(f.color || '#888') + '"></i>' +
+        '<span class="fname">' + esc(f.name) + '<small>' + f.n.toLocaleString() + ' sightings · ' + dayStr(f.lo) + ' to ' + dayStr(f.hi) + '</small></span>' +
+        (inList ? '<span class="muted" style="font-size:12px">In the list</span>' : '<button class="chip fadd" type="button">Add</button>') +
+        '<button class="chip fdel" type="button" aria-label="Delete ' + esc(f.name) + ' from this browser">Delete</button></div>';
+    }).join('');
+  }
+  $('filesList').addEventListener('click', async function (e) {
+    var row = e.target.closest && e.target.closest('.frow'); if (!row) return;
+    var fid = row.dataset.fid, b = e.target.closest('button'); if (!b) return;
+    if (b.classList.contains('fadd')) {
+      if (taxa.length >= MAX_TAXA) { setStatus('The list is full (' + MAX_TAXA + ' species) — remove one first.', 'err'); return; }
+      var rec = await fReq('readonly', function (st) { return st.get(fid); });
+      if (!rec) { setStatus('That file is no longer saved.', 'err'); refreshFiles(); return; }
+      taxa.push(fileTaxon(rec, fileColors()[fid] || rec.color, true)); savePrefs();
+      // show its dates if the current ones miss it completely
+      if (rec.hi < dayNum($('d1').value) || rec.lo > dayNum($('d2').value)) { $('d1').value = dayStr(rec.lo); $('d2').value = dayStr(rec.hi); cur = rec.lo; }
+      if (mode === 'snow') setMode('both');
+      loadAll(); renderFiles();
+      setStatus('Added ' + rec.name + ' (' + rec.rows.length.toLocaleString() + ' sightings).');
+    } else if (b.classList.contains('fdel')) {
+      // two taps: the first arms the button
+      if (!b.hasAttribute('data-armed')) { b.setAttribute('data-armed', ''); b.textContent = 'Delete?'; setTimeout(function () { if (b.isConnected) { b.removeAttribute('data-armed'); b.textContent = 'Delete'; } }, 4000); return; }
+      await fReq('readwrite', function (st) { return st.delete(fid); });
+      var cm = fileColors(); delete cm[fid]; try { localStorage.setItem(FCOL_KEY, JSON.stringify(cm)); } catch (e2) { /* ignore */ }
+      var t = taxa.filter(function (x) { return x.fid === fid; })[0];
+      if (t) removeTaxon(t);
+      await refreshFiles(); setStatus('Deleted the saved file.');
+    }
+  });
+  // files that were in the species list when the page was closed
+  async function restoreFiles() {
+    var want = Array.isArray(prefs.files) ? prefs.files.slice() : [];   // read before start-up saves the prefs again
+    await refreshFiles();
+    var added = 0;
+    for (var k = 0; k < want.length; k++) {
+      if (taxa.length >= MAX_TAXA || taxa.some(function (t) { return t.fid === want[k].fid; })) continue;
+      var rec = await fReq('readonly', function (st) { return st.get(want[k].fid); });
+      if (rec) { taxa.push(fileTaxon(rec, want[k].color, want[k].on !== false)); added++; }
+    }
+    if (added) { rebuild(); renderTaxa(); renderFiles(); savePrefs(); update(); }
+  }
+
   // ---------- iNaturalist export (zip or csv) ----------
   function parseCSV(text) {
     var rows = [], row = [], f = '', q = false, i = 0, ch;
@@ -1883,12 +1985,22 @@
       });
       if (!rows.length) throw new Error('no rows with a date and coordinates');
       // the export becomes its own entry in the species list, with its own colour
-      var t = makeTaxon({ common: file.name.replace(/\.(zip|csv)$/i, ''), file: true });
-      t.rows = rows; t.loadedFor = 'file'; t.noAcc = iAcc < 0; t.hasQ = iQ >= 0; taxa.push(t);
+      var name = file.name.replace(/\.(zip|csv)$/i, '');
+      // the same file opened again keeps one saved copy
+      var fid = [name, rows.length, lo, hi].join('|');
+      var old = taxa.filter(function (x) { return x.fid === fid; })[0];
+      if (old) removeTaxon(old);
+      var t = makeTaxon({ common: name, file: true });
+      t.rows = rows; t.loadedFor = 'file'; t.noAcc = iAcc < 0; t.hasQ = iQ >= 0; t.fid = fid; taxa.push(t); savePrefs();
+      var savedOk = await fReq('readwrite', function (st) {
+        return st.put({ fid: fid, name: name, rows: rows, noAcc: t.noAcc, hasQ: t.hasQ, lo: lo, hi: hi, color: t.color, added: Date.now() });
+      });
+      refreshFiles();
       if (elevPairs.length) elevSave(elevPairs);
       var notes = [];
       if (iAcc < 0 && $('acc').value !== 'any') notes.push('it has no positional_accuracy column, so the accuracy filter is not applied to it');
       if (elevPairs.length) notes.push(elevPairs.length.toLocaleString() + ' elevations were read from it');
+      if (savedOk == null) notes.push('it could not be kept in this browser (storage full or blocked), so it will be gone when you close the page');
       $('d1').value = dayStr(lo); $('d2').value = dayStr(hi); cur = lo;
       if (mode === 'snow') setMode('both');
       loadAll();      // other species reload (or come from their saved copies) for the file's dates
@@ -1978,7 +2090,7 @@
   }
   function setColor(c, from) {
     var t = byUid(colorFor); if (!t) return;
-    t.color = c;
+    t.color = c; fileColour(t);
     var sw = document.querySelector('.tx[data-uid="' + t.uid + '"] .txColor'); if (sw) sw.style.background = c;
     var first = taxa.filter(function (x) { return x.on; })[0];
     if (first) document.documentElement.style.setProperty('--obs', first.color);
@@ -3315,6 +3427,7 @@
 
   // ---------- start ----------
   renderTaxa();
+  restoreFiles();
   $('slider').max = end - start;
   setMode(mode);         // draws the tiles, and loads sightings unless the page opens in snow-only mode
   var unnamed = taxa.filter(function (t) { return t.id && !t.name; });
