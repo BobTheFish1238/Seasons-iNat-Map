@@ -830,9 +830,15 @@
     if (!$('accUnknown').checked) p.set('accu', '0');
     if (mode !== 'both') p.set('show', mode);
     var c = map.getCenter(); p.set('map', +map.getZoom().toFixed(2) + '/' + c.lat.toFixed(3) + '/' + c.lng.toFixed(3));
-    history.replaceState(null, '', '#' + p.toString());
-    try { localStorage.setItem('seasonsinatmap.view', p.toString()); } catch (e) { /* ignore */ }
+    // the view is remembered in this browser, and the address bar is kept clean: an address with a view
+    // in it (a bookmark, home-screen icon or the browser's address suggestions) would reopen that old view
+    // instead of the last one. Copy link adds the view to the link.
+    viewStr = p.toString();
+    try { localStorage.setItem('seasonsinatmap.view', viewStr); } catch (e) { /* ignore */ }
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   }
+  var viewStr = '';
+  function shareUrl() { writeHash(); return location.href.split('#')[0] + '#' + viewStr; }
 
   // ---------- status ----------
   var toastTimer;
@@ -3284,8 +3290,9 @@
   new ResizeObserver(function () { document.documentElement.style.setProperty('--tl-h', $('timeline').offsetHeight + 'px'); }).observe($('timeline'));
   $('share').addEventListener('click', async function () {
     writeHash();
-    try { await navigator.clipboard.writeText(location.href); setStatus('Link copied — it reopens these species and colours, the dates, day, layer and map view.'); }
-    catch (e) { setStatus('Copy this link: ' + location.href); }
+    var link = shareUrl();
+    try { await navigator.clipboard.writeText(link); setStatus('Link copied — it reopens these species and colours, the dates, day, layer and map view.'); }
+    catch (e) { setStatus('Copy this link: ' + link); }
   });
 
   // ---------- show: snow + sightings / snow only / sightings only ----------
