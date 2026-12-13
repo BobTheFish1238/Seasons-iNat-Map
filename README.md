@@ -302,6 +302,15 @@ Locations that iNaturalist obscures (threatened taxa or observer privacy) are on
    the species list as its own entry with its own colour, and the date range switches to the dates in
    the file.
 
+### Imported files are kept
+
+Every export file you open is saved in this browser (IndexedDB), along with its colour. Files that
+were in the species list come back when you reopen the page. Removing a file from the species list
+doesn't delete it: it stays in **Imported files** (under the species list), where **Add** puts it back.
+**Delete** (tap twice) removes the saved copy for good. Opening the same file again replaces its saved
+copy. *Clear saved observations* doesn't touch imported files. If the browser refuses to store a file
+(storage full or blocked), a note says so and the file lasts only until the page is closed.
+
 ### Sightings with elevations
 
 **Share → Download sightings with elevations (.csv)** saves the loaded sightings (all species) with an
