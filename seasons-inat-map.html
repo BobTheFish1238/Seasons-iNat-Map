@@ -246,8 +246,11 @@
   body.panel-closed #searchArea { left: 50%; }
   /* status pill: small, at the very top, above everything, never blocks the map */
   #toast { position: fixed; z-index: 1200; top: calc(6px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); padding: 4px 12px; font-size: 12px; line-height: 1.35;
-    border-radius: 999px; display: none; max-width: min(460px, calc(100vw - 112px)); text-align: center; pointer-events: none; opacity: .94;
-    overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    border-radius: 14px; display: none; max-width: min(460px, calc(100vw - 112px)); text-align: center; pointer-events: none; opacity: .94;
+    overflow-wrap: anywhere; }
+  #toast.show { display: block; }
+  #toast .tbar { height: 4px; margin: 5px 0 2px; border-radius: 4px; background: var(--line); overflow: hidden; min-width: 160px; }
+  #toast .tbar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
   #toast:not(.show) { display: none; }
   #toast.err { color: var(--danger); border-radius: 12px; }
   #openPanel { position: fixed; z-index: 999; top: 10px; left: 10px; display: none; box-shadow: var(--shadow); background: var(--solid); font-weight: 600; min-height: 36px; padding: 6px 12px; }
@@ -859,12 +862,20 @@
 
   // ---------- status ----------
   var toastTimer;
-  function setStatus(t, kind) {
+  // frac (0–1, with kind 'busy') adds a progress bar under the message
+  function setStatus(t, kind, frac) {
     var b = $('statusBox'); b.textContent = t; b.className = kind === 'err' ? 'err' : '';
     var to = $('toast'); clearTimeout(toastTimer);
     if (!t) { to.className = 'card'; return; }
-    to.textContent = t; to.className = 'card show' + (kind === 'err' ? ' err' : '');
-    if (kind !== 'busy') toastTimer = setTimeout(function () { to.className = 'card'; }, kind === 'err' ? 6000 : 2500);
+    to.textContent = t;
+    if (frac != null) {
+      var bar = document.createElement('div'), fill = document.createElement('i');
+      bar.className = 'tbar'; bar.appendChild(fill); to.appendChild(bar);
+      fill.style.width = Math.round(Math.max(0, Math.min(1, frac)) * 100) + '%';
+    }
+    to.className = 'card show' + (kind === 'err' ? ' err' : '');
+    // longer messages stay up longer
+    if (kind !== 'busy') toastTimer = setTimeout(function () { to.className = 'card'; }, (kind === 'err' ? 6000 : 2500) + Math.max(0, t.length - 60) * 30);
   }
   function setProgress(frac) {
     $('progress').className = 'progress' + (frac == null ? '' : ' show');
@@ -915,6 +926,35 @@
   var snowOpacity = $('snowOp').value / 100, tiles = {}, tileFails = 0, preloaded = {};
   var product = function () { return $('layer').value; };
 
+  // NOHRSC's tiles are plain latitude/longitude images, but the web map is Web Mercator: stretched
+  // evenly over a tile, a pixel lands up to ~5 km too far north mid-tile. This overlay redraws each
+  // image row by row at its true latitude (on a canvas, so the image needs no CORS).
+  var mercY = function (lat) { return Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)); };
+  var LatLonOverlay = L.ImageOverlay.extend({
+    _initImage: function () {
+      var c = this._image = L.DomUtil.create('canvas', 'leaflet-image-layer' + (this._zoomAnimated ? ' leaflet-zoom-animated' : ''));
+      c.onselectstart = L.Util.falseFn; c.onmousemove = L.Util.falseFn;
+      if (this.options.zIndex != null) this._updateZIndex();
+      this._updateOpacity();
+      var src = this._src = new Image(), self = this;
+      src.onload = function () { if (src.src === self._url) { self._draw(); c.dispatchEvent(new Event('load')); self.fire('load'); } };
+      src.onerror = function () { if (src.src === self._url) { c.dispatchEvent(new Event('error')); self.fire('error'); } };
+      src.src = this._url;
+    },
+    setUrl: function (url) { this._url = url; if (this._src) this._src.src = url; return this; },
+    _draw: function () {
+      var img = this._src, w = img.naturalWidth, h = img.naturalHeight, c = this._image;
+      if (!w || !h) return;
+      var b = this._bounds, N = b.getNorth(), S = b.getSouth(), yN = mercY(N), yS = mercY(S);
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      var cx = c.getContext('2d'); cx.imageSmoothingEnabled = false; cx.clearRect(0, 0, w, h);
+      for (var j = 0; j < h; j++) {
+        var lat = (2 * Math.atan(Math.exp(yN - (j + 0.5) / h * (yN - yS))) - Math.PI / 2) * 180 / Math.PI;
+        var sr = Math.min(h - 1, Math.max(0, Math.floor((N - lat) / (N - S) * h)));
+        cx.drawImage(img, 0, sr, w, 1, 0, j, w, 1);
+      }
+    }
+  });
   function pad3(n) { return (n < 10 ? '00' : n < 100 ? '0' : '') + n; }
   function tileUrl(n, r, c) {
     var ymd = dayStr(n).replace(/-/g, ''), p = product();
@@ -935,7 +975,7 @@
     Object.keys(want).forEach(function (k) {
       if (tiles[k]) return;
       var rc = want[k];
-      var ov = L.imageOverlay(tileUrl(cur, rc[0], rc[1]), tileBounds(rc[0], rc[1]), { pane: 'snow', opacity: snowOpacity, interactive: false });
+      var ov = new LatLonOverlay(tileUrl(cur, rc[0], rc[1]), tileBounds(rc[0], rc[1]), { pane: 'snow', opacity: snowOpacity, interactive: false });
       ov.addTo(map);
       var el = ov.getElement();
       if (el) {
@@ -2684,7 +2724,7 @@
     try {
       while (elevQueue.length) {
         var batch = elevQueue.splice(0, 100), got = null;
-        if (total > 100) setStatus('Looking up elevations… ' + done.toLocaleString() + ' of ' + total.toLocaleString(), 'busy');
+        if (total > 100) setStatus('Looking up elevations… ' + done.toLocaleString() + ' of ' + total.toLocaleString(), 'busy', done / total);
         if (elevApiOk) {
           try {
             var r = await fetch(ELEV_API + '?latitude=' + batch.map(function (b) { return b[0].toFixed(4); }).join(',') +
@@ -2700,6 +2740,7 @@
         elevSave(pairs.filter(function (p) { return p[1] !== null; }));
         done += batch.length;
         elevChanged();
+        if (total > 100 && elevQueue.length) setStatus('Looking up elevations… ' + done.toLocaleString() + ' of ' + total.toLocaleString(), 'busy', done / total);
         if (elevQueue.length && elevApiOk) await new Promise(function (res) { setTimeout(res, 1100); });   // keep to about one request a second
       }
       if (total > 100) setStatus('Elevations ready for ' + total.toLocaleString() + ' places.');
