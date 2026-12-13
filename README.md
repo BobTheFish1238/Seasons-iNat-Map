@@ -112,6 +112,10 @@ Open `seasons-inat-map.html` in a browser. There is no build step, server or API
     `cutAreaKm2`. Importing the file here restores the uncut outline with its cut turned on. If the band
     misses the outline completely, the geometry is an empty GeometryCollection.
 - **Elevation** (its own panel section):
+  - Obscured sightings are left out of everything to do with elevation: their elevations are never looked
+    up, and they don't count towards the band, the chart, the latitude trend or an outline's cut range.
+    Their place is off by up to ~20 km. They can still shape outlines when *Show obscured locations* is
+    on. The elevations download leaves their `elevation_m` blank.
   - Each sighting's elevation is looked up once (Copernicus DEM, 90 m, via Open-Meteo, about 100 places a
     second) and saved in your browser. It shows in the sighting's popup.
   - *Elevation chart* (the mountain button on the timeline): the sightings' elevations over the
@@ -298,7 +302,7 @@ Locations that iNaturalist obscures (threatened taxa or observer privacy) are on
    `quality_grade`, the file is not filtered by accuracy or quality. With them, changing *Accuracy* or
    *Quality* re-filters the file straight away. Without `coordinates_obscured`, obscured sightings can't
    be told apart. The rest fill in the popups.
-4. Download the `.zip` when it is ready and choose it with **Open export file**. The file is added to
+4. Download the `.zip` when it is ready and choose it with **Open export file** (under the species list). The file is added to
    the species list as its own entry with its own colour, and the date range switches to the dates in
    the file.
 
@@ -313,7 +317,7 @@ copy. *Clear saved observations* doesn't touch imported files. If the browser re
 
 ### Sightings with elevations
 
-**Share → Download sightings with elevations (.csv)** saves the loaded sightings (all species) with an
+**Download sightings with elevations (.csv)** (under the species list, next to *Open export file*) saves the loaded sightings (all species) with an
 `elevation_m` column, using iNaturalist's column names (`id`, `observed_on`, `latitude`, `longitude`,
 `positional_accuracy`, `quality_grade`, …). It looks up any missing elevations first. Open it in a spreadsheet, or load it
 back with **Open export file**, for example on another device. The elevations are read from the file, so

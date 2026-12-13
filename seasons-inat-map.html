@@ -104,6 +104,8 @@
   .sw.custom { background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); }
   /* species list */
   .files { display: grid; gap: 6px; }
+  .fileBtns { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; margin-top: 8px; }
+  .fileBtns > * { width: 100%; min-width: 0; text-align: center; }
   /* name on the left; the buttons sit beside it, or drop below it when there is no room */
   .frow { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
   .frow .fdot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
@@ -351,6 +353,11 @@
         <p class="muted" style="margin:0 0 6px">Export files you opened are kept in this browser. Add one back to the list above, or delete it.</p>
         <div id="filesList" class="files"></div>
       </details>
+      <div class="fileBtns">
+        <label class="btn" for="file">Open export file (.zip / .csv)</label>
+        <input id="file" type="file" accept=".zip,.csv" hidden>
+        <button id="csvOut" type="button" title="The loaded sightings with an elevation_m column, in iNaturalist's column names. Open it in a spreadsheet, or open it here again (e.g. on another device) without looking the elevations up again.">Download sightings with elevations (.csv)</button>
+      </div>
       <div id="popHome" hidden>
         <div id="colorPop">
           <div class="popHead"><span id="popTitle">Colour</span><button id="popDone" class="chip" type="button">Done</button></div>
@@ -622,8 +629,6 @@
         <a href="https://github.com/BobTheFish1238/Seasons-iNat-Map" target="_blank" rel="noopener"><span>Source code on GitHub</span><span>↗</span></a>
       </div>
       <button id="share" type="button" style="width:100%;margin-top:8px">Copy link to this view</button>
-      <button id="csvOut" type="button" style="width:100%;margin-top:8px">Download sightings with elevations (.csv)</button>
-      <p class="muted" style="margin:4px 0 0">The loaded sightings with an <code>elevation_m</code> column, in iNaturalist's column names. Open it in a spreadsheet, or load it back here (<i>Need more than 20,000 observations?</i> → <i>Open export file</i>) on another device without looking the elevations up again.</p>
       <button id="clearSaved" type="button" style="width:100%;margin-top:8px">Clear saved observations</button>
     </section>
 
@@ -648,8 +653,7 @@
           <li>Tick these columns: <code>id</code>, <code>observed_on</code>, <code>latitude</code>, <code>longitude</code>, <code>positional_accuracy</code>, <code>quality_grade</code>, <code>coordinates_obscured</code>, <code>url</code>, <code>image_url</code>, <code>place_guess</code>, <code>scientific_name</code>, <code>common_name</code>, <code>user_login</code>.</li>
           <li>Download the <code>.zip</code> when ready (no need to unzip).</li>
         </ol>
-        <label class="btn" for="file" style="width:100%">Open export file (.zip / .csv)</label>
-        <input id="file" type="file" accept=".zip,.csv" hidden>
+        <p style="margin:0">Then choose it with <i>Open export file</i> under the species list.</p>
       </details>
     </section>
       </div>
@@ -1584,7 +1588,7 @@
       '<div><b><i class="pdot" style="background:' + (t.color || '#888') + '"></i>' + esc(o.common || o.sci || displayName(t)) + '</b>' +
       (o.common && o.sci ? '<br><i>' + esc(o.sci) + '</i>' : '') + '</div>' +
       '<div class="meta">' + esc(dayLabel(o.day)) + (o.user ? ' · @' + esc(o.user) : '') + (o.place ? '<br>' + esc(o.place) : '') +
-      (elevAt(o.lat, o.lon) !== null ? '<br>Elevation ' + fmtElev(elevAt(o.lat, o.lon)) + (o.obscured ? ' (rough)' : '') : '') +
+      (!o.obscured && elevAt(o.lat, o.lon) !== null ? '<br>Elevation ' + fmtElev(elevAt(o.lat, o.lon)) : '') +
       (o.obscured ? '<br><i>Location obscured by iNaturalist (≈ ±20 km)</i>' : '') +
       (o.attribution ? '<br>Photo ' + esc(o.attribution) : '') + '</div>' +
       (uri ? '<a class="go" href="' + esc(uri) + '" target="_blank" rel="noopener">Open observation on iNaturalist ↗</a>' : '') +
@@ -1983,7 +1987,7 @@
           sci: col(r, iSci), common: col(r, iCom), user: col(r, iUser), acc: col(r, iAcc) === '' ? null : +col(r, iAcc), q: col(r, iQ) });
         // elevations saved in a file from this page: no lookups needed for these places
         var ev = parseFloat(col(r, iElev));
-        if (iElev >= 0 && isFinite(ev)) { var ek = ekey(lat, lon); if (!elevCache.has(ek)) { elevCache.set(ek, Math.round(ev)); elevPairs.push([ek, Math.round(ev)]); } }
+        if (iElev >= 0 && isFinite(ev) && !/^true$/i.test(col(r, iObs))) { var ek = ekey(lat, lon); if (!elevCache.has(ek)) { elevCache.set(ek, Math.round(ev)); elevPairs.push([ek, Math.round(ev)]); } }
       });
       if (!rows.length) throw new Error('no rows with a date and coordinates');
       // the export becomes its own entry in the species list, with its own colour
@@ -2250,7 +2254,7 @@
   function shownPoints(t) {
     var w = +$('win').value, all = obsShow === 'all', showObs = $('showObscured').checked, doy = allYears();
     return obs.filter(function (o) { return o.tx === t && (showObs || !o.obscured) && inWindow(o.day, doy, w, all); })
-      .map(function (o) { return [o.lat, o.lon, o.day]; });
+      .map(function (o) { return [o.lat, o.lon, o.day, o.obscured ? 1 : 0]; });
   }
   // the sightings an elevation range is worked out from: those around the current day (even with
   // Always on), or every sighting on the map; then only those in the chosen area
@@ -2258,7 +2262,7 @@
     if ($('elevUse').value === 'shown') return viewPts(shownPoints(t));
     var w = +$('win').value, showObs = $('showObscured').checked, doy = allYears();
     return viewPts(obs.filter(function (o) { return o.tx === t && (showObs || !o.obscured) && inWindow(o.day, doy, w, false); })
-      .map(function (o) { return [o.lat, o.lon, o.day]; }));
+      .map(function (o) { return [o.lat, o.lon, o.day, o.obscured ? 1 : 0]; }));
   }
   // the same choice for one outline's sightings (keeps them all if too few are left)
   function rangePts(pts, doy) {
@@ -2341,7 +2345,7 @@
     taxa.forEach(function (t) {
       if (!t.on) return;
       var byYear = {};
-      obs.forEach(function (o) { if (o.tx === t && (showObs || !o.obscured)) (byYear[yearOf(o.day)] = byYear[yearOf(o.day)] || []).push([r4(o.lat), r4(o.lon), o.day]); });
+      obs.forEach(function (o) { if (o.tx === t && (showObs || !o.obscured)) (byYear[yearOf(o.day)] = byYear[yearOf(o.day)] || []).push([r4(o.lat), r4(o.lon), o.day, o.obscured ? 1 : 0]); });
       Object.keys(byYear).sort().forEach(function (y, i, ys) {
         var pts = byYear[y]; if (pts.length < min) return;
         list.push({ kind: 'live', name: displayName(t) + ' · ' + y, color: YEAR_COLORS[(+y) % YEAR_COLORS.length], taxon: t.name || displayName(t), doy: true, pts: pts,
@@ -2355,7 +2359,7 @@
     var list = [], doy = allYears(), showObs = $('showObscured').checked;
     taxa.forEach(function (t) {
       if (!t.on) return;
-      var pts = obs.filter(function (o) { return o.tx === t && (showObs || !o.obscured); }).map(function (o) { return [r4(o.lat), r4(o.lon), o.day]; });
+      var pts = obs.filter(function (o) { return o.tx === t && (showObs || !o.obscured); }).map(function (o) { return [r4(o.lat), r4(o.lon), o.day, o.obscured ? 1 : 0]; });
       if (pts.length >= 2) {
         var d = pts.map(function (q) { return q[2]; }), lo = Math.min.apply(null, d), hi = Math.max.apply(null, d);
         list.push({ kind: 'live', name: displayName(t) + ' · live', color: t.color, taxon: t.name || displayName(t), doy: doy, pts: pts,
@@ -2540,7 +2544,7 @@
     var rows = []; taxa.forEach(function (t) { (t.rows || []).forEach(function (r) { rows.push(r); }); });
     if (!rows.length) { setStatus('Load some sightings first.', 'err'); return; }
     await elevDb();
-    var missing = rows.filter(function (r) { return !elevCache.has(ekey(r.lat, r.lon)); });
+    var missing = rows.filter(function (r) { return !r.obscured && !elevCache.has(ekey(r.lat, r.lon)); });
     if (missing.length) {
       setStatus('Looking up ' + missing.length.toLocaleString() + ' elevations first…', 'busy');
       missing.forEach(function (r) { var k = ekey(r.lat, r.lon); if (!elevQueued.has(k)) { elevQueued.add(k); elevQueue.push([+r.lat, +r.lon, k]); } });
@@ -2553,7 +2557,7 @@
     var lines = [cols.join(',')], seen = {};
     rows.forEach(function (r) {
       if (seen[r.id]) return; seen[r.id] = 1;
-      var e = elevAt(r.lat, r.lon);
+      var e = r.obscured ? null : elevAt(r.lat, r.lon);
       lines.push([r.id, dayStr(r.day), r.lat, r.lon, r.acc, r.q, r.obscured ? 'true' : 'false', r.sci, r.common, r.user, r.place, r.uri, r.photo, e].map(q).join(','));
     });
     var file = new File([lines.join('\n') + '\n'], 'sightings with elevations ' + dayStr(todayNum()) + '.csv', { type: 'text/csv' });
@@ -2667,8 +2671,9 @@
     if (!$('elevChartOn').checked && !$('elevBand').checked && !$('perimElev').checked && !$('perimSaveCut').checked && !cutSaved) return;
     elevDb().then(function () {
       var add = function (lat, lon) { var k = ekey(lat, lon); if (!elevCache.has(k) && !elevQueued.has(k)) { elevQueued.add(k); elevQueue.push([+lat, +lon, k]); } };
-      obs.forEach(function (o) { add(o.lat, o.lon); });
-      perims.forEach(function (p) { if (p.on && p.kind === 'live') p.pts.forEach(function (q) { add(q[0], q[1]); }); });
+      // obscured locations are off by up to ~20 km, so their elevations would be meaningless: never looked up
+      obs.forEach(function (o) { if (!o.obscured) add(o.lat, o.lon); });
+      perims.forEach(function (p) { if (p.on && p.kind === 'live') p.pts.forEach(function (q) { if (!q[3]) add(q[0], q[1]); }); });
       if (elevQueue.length && !elevBusy) elevPump();
       else elevChanged();
     });
@@ -2787,7 +2792,7 @@
     if (!$('elevLatAdj').checked) return;
     var showObs = $('showObscured').checked, rows = [];
     obs.forEach(function (o) {
-      if (!o.tx.on || (!showObs && o.obscured)) return;
+      if (!o.tx.on || o.obscured) return;
       var e = elevAt(o.lat, o.lon); if (e !== null) rows.push([o.lat, o.doy, e]);
     });
     if (rows.length < 20) return;
@@ -2813,7 +2818,7 @@
   }
   function elevsOf(pts) {
     var out = [];
-    pts.forEach(function (q) { var e = elevAt(q[0], q[1]); if (e !== null) out.push([adjE(e, q[0]), q[0]]); });
+    pts.forEach(function (q) { if (q[3]) return; var e = elevAt(q[0], q[1]); if (e !== null) out.push([adjE(e, q[0]), q[0]]); });
     return sortedElevs(out);
   }
   // a custom band set by hand (metres), or null
@@ -2979,7 +2984,7 @@
     var showObs = $('showObscured').checked, pts = [];
     var vb = elevBounds();
     obs.forEach(function (o) {
-      if (!o.tx.on || (!showObs && o.obscured) || (vb && !vb.contains([o.lat, o.lon]))) return;
+      if (!o.tx.on || o.obscured || (vb && !vb.contains([o.lat, o.lon]))) return;
       var e = elevAt(o.lat, o.lon), x = chartDay(o);
       if (e !== null && x !== null) pts.push({ x: x, e: adjE(e, o.lat), l: o.lat, c: o.tx.color });
     });
