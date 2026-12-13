@@ -104,9 +104,11 @@
   .sw.custom { background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); }
   /* species list */
   .files { display: grid; gap: 6px; }
-  .frow { display: flex; gap: 8px; align-items: center; padding: 5px 6px 5px 8px; border: 1px solid var(--line); border-radius: 10px; }
+  /* name on the left; the buttons sit beside it, or drop below it when there is no room */
+  .frow { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
   .frow .fdot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
-  .frow .fname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .frow .fname { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+  .frow .fact { display: flex; gap: 6px; align-items: center; margin-left: auto; flex: none; }
   .frow .fname small { display: block; color: var(--muted); }
   .frow button.fdel[data-armed] { background: #c0392b; color: #fff; border-color: #c0392b; }
   .taxa { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin-top: 10px; }
@@ -1896,8 +1898,8 @@
       var inList = taxa.some(function (t) { return t.fid === f.fid; });
       return '<div class="frow" data-fid="' + esc(f.fid) + '"><i class="fdot" style="background:' + esc(f.color || '#888') + '"></i>' +
         '<span class="fname">' + esc(f.name) + '<small>' + f.n.toLocaleString() + ' sightings · ' + dayStr(f.lo) + ' to ' + dayStr(f.hi) + '</small></span>' +
-        (inList ? '<span class="muted" style="font-size:12px">In the list</span>' : '<button class="chip fadd" type="button">Add</button>') +
-        '<button class="chip fdel" type="button" aria-label="Delete ' + esc(f.name) + ' from this browser">Delete</button></div>';
+        '<span class="fact">' + (inList ? '<span class="muted" style="font-size:12px">In the list</span>' : '<button class="chip fadd" type="button">Add</button>') +
+        '<button class="chip fdel" type="button" aria-label="Delete ' + esc(f.name) + ' from this browser">Delete</button></span></div>';
     }).join('');
   }
   $('filesList').addEventListener('click', async function (e) {
